@@ -1,0 +1,61 @@
+# Web Framework - versiones actualizadas
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+python-multipart==0.0.12
+pydantic==2.10.0
+pydantic-settings==2.6.0
+
+# Database
+psycopg2-binary==2.9.9
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+
+# Redis
+redis==5.2.0
+hiredis==3.0.0
+
+# LLM Integration
+ollama==0.4.4
+httpx==0.27.2
+
+# Voice transcription
+faster-whisper==1.1.1
+requests==2.32.3
+
+# Text-to-speech
+edge-tts>=7.0.0
+aiohttp>=3.9.0
+
+# Telegram
+python-telegram-bot==21.9
+
+# Email
+aiosmtplib==3.0.2
+aioimaplib==1.1.0
+
+# Async support
+aiofiles==24.1.0
+
+# Utilities
+python-dotenv==1.0.1
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# Logging and monitoring
+structlog==24.4.0
+colorlog==6.9.0
+
+# Data validation
+email-validator==2.2.0
+phonenumbers==8.13.50
+
+# Testing (opcional, comentar si hay problemas)
+# pytest==8.3.4
+# pytest-asyncio==0.24.0
+# pytest-cov==6.0.0
+
+# Development (opcional, comentar si hay problemas)
+# black==24.10.0
+# flake8==7.1.1
+# mypy==1.13.0

@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment variables
+.env
+
+# Docker volumes — never commit user data
+data/postgres/
+data/redis/
+data/pgadmin/
+data/evolution/
+
+# Whisper / HuggingFace model cache
+app/data/
+
+# Logs
+data/logs/
+*.log
+
+# WhatsApp session data (contiene información sensible)
+data/whatsapp_session/
+.wwebjs_auth/
+.wwebjs_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Datos sensibles de investigación
+conversations_export/
+user_data_export/
+
+# Archivos internos — no para el repo público
+"Para entrar al dashboard ChatVida.txt"
+Para entrar al dashboard ChatVida.txt
+RESUMEN_SESION_1.md
+COMANDOS_UTILES.md
+NEXT_STEPS.md
+docs/session_logs/
+
+# Temporal
+temp/
+tmp/
+*.tmp

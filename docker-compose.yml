@@ -1,0 +1,173 @@
+version: '3.8'
+
+services:
+  # PostgreSQL - Base de datos principal para historial de conversaciones
+  postgres:
+    image: postgres:16-alpine
+    container_name: chatvida_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chatvida}
+      POSTGRES_USER: ${POSTGRES_USER:-chatvida_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chatvida_secure_password}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    ports:
+      - "15432:5432"  # Puerto 15432 en host, 5432 en container
+    networks:
+      - chatvida_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chatvida_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis - Cache para sesiones activas y message queue
+  redis:
+    image: redis:7-alpine
+    container_name: chatvida_redis
+    command: redis-server --appendonly yes
+    volumes:
+      - ./data/redis:/data
+    ports:
+      - "16379:6379"  # Puerto 16379 en host, 6379 en container
+    networks:
+      - chatvida_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Aplicación principal
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: chatvida_app
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-chatvida}
+      - POSTGRES_USER=${POSTGRES_USER:-chatvida_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-chatvida_secure_password}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - LLM_MODEL=${LLM_MODEL:-gemma4:e4b}
+      - SECRET_KEY=${SECRET_KEY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - EVOLUTION_API_URL=http://evolution-api:8080
+      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY}
+      - EVOLUTION_INSTANCE_NAME=${EVOLUTION_INSTANCE_NAME:-chatvida_whatsapp}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MAX_CONTEXT_MESSAGES=${MAX_CONTEXT_MESSAGES:-50}
+      - HF_HOME=/app/data/huggingface
+      - TRANSFORMERS_CACHE=/app/data/huggingface
+      - HF_HUB_DISABLE_XET=1
+      - WHISPER_MODEL_SIZE=base
+      - COQUI_TTS_URL=http://host.docker.internal:5002
+    volumes:
+      - ./app:/app
+      - ./data/logs:/app/logs
+    ports:
+      - "127.0.0.1:18000:8000"  # Solo localhost — dashboard no expuesto a la red
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - chatvida_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # Para GPU access (si Ollama corre en Docker)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Evolution API - WhatsApp Integration con Baileys
+  evolution-api:
+    image: atendai/evolution-api:v2.2.3
+    container_name: chatvida_evolution_api
+    environment:
+      - SERVER_URL=${EVOLUTION_SERVER_URL:-http://localhost:8080}
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY:-change_this_api_key}
+      - AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES=true
+      - DATABASE_ENABLED=true
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://${POSTGRES_USER:-chatvida_user}:${POSTGRES_PASSWORD:-chatvida_secure_password}@postgres:5432/evolution_db
+      - DATABASE_CONNECTION_CLIENT_NAME=evolution_v2
+      - DATABASE_SAVE_DATA_INSTANCE=true
+      - DATABASE_SAVE_DATA_NEW_MESSAGE=false
+      - DATABASE_SAVE_MESSAGE_UPDATE=false
+      - DATABASE_SAVE_DATA_CONTACTS=false
+      - DATABASE_SAVE_DATA_CHATS=false
+      - QRCODE_LIMIT=30
+      - QRCODE_COLOR=#198754
+      - TYPEBOT_ENABLED=false
+      - TYPEBOT_API_VERSION=latest
+      - CHATWOOT_ENABLED=false
+      - WEBSOCKET_ENABLED=false
+      - RABBITMQ_ENABLED=false
+      - SQS_ENABLED=false
+      - CACHE_REDIS_ENABLED=false
+      - CACHE_REDIS_URI=
+      - CACHE_REDIS_PREFIX_KEY=evolution
+      - CACHE_LOCAL_ENABLED=true
+      - WEBHOOK_GLOBAL_URL=${EVOLUTION_WEBHOOK_URL:-http://chatvida_app:8000/api/whatsapp/webhook}
+      - WEBHOOK_GLOBAL_ENABLED=true
+      - WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS=false
+      - CONFIG_SESSION_PHONE_CLIENT=ChatVida
+      - CONFIG_SESSION_PHONE_NAME=Chrome
+    volumes:
+      - ./data/evolution:/evolution/instances
+      - ./data/evolution/store:/evolution/store
+    ports:
+      - "18080:8080"  # Puerto 18080 en host, 8080 en container
+    networks:
+      - chatvida_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # pgAdmin - Interfaz web para PostgreSQL (opcional, para desarrollo)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: chatvida_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@chatvida.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    volumes:
+      - ./data/pgadmin:/var/lib/pgadmin
+    ports:
+      - "5050:80"
+    networks:
+      - chatvida_network
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    profiles:
+      - dev  # Solo se inicia con: docker-compose --profile dev up
+
+networks:
+  chatvida_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
