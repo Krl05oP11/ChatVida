@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChatVida — Technical Write-up | Gemma 4 Good Hackathon</title>
+  <style>
+    /* ── Base ─────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:   #2e7d32;
+      --green-l: #e8f5e9;
+      --blue:    #1565c0;
+      --blue-l:  #e3f2fd;
+      --red:     #c62828;
+      --red-l:   #ffebee;
+      --orange:  #e65100;
+      --orange-l:#fff3e0;
+      --yellow-l:#fffde7;
+      --gray:    #546e7a;
+      --gray-l:  #f5f5f5;
+      --border:  #cfd8dc;
+      --text:    #212121;
+      --text-s:  #546e7a;
+      --code-bg: #f8f9fa;
+    }
+
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 11pt;
+      line-height: 1.65;
+      color: var(--text);
+      background: #fff;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 48px 56px;
+    }
+
+    /* ── Typography ───────────────────────────────────────────────────────── */
+    h1 { font-size: 22pt; font-weight: 700; color: var(--green); margin-bottom: 4px; line-height: 1.2; }
+    h2 { font-size: 14pt; font-weight: 700; color: var(--green); margin: 32px 0 10px;
+         padding-bottom: 5px; border-bottom: 2px solid var(--green); }
+    h3 { font-size: 11.5pt; font-weight: 700; color: var(--text); margin: 20px 0 6px; }
+    h4 { font-size: 10.5pt; font-weight: 700; color: var(--gray); margin: 14px 0 4px;
+         text-transform: uppercase; letter-spacing: .04em; }
+
+    p   { margin-bottom: 10px; }
+    ul, ol { margin: 8px 0 12px 24px; }
+    li  { margin-bottom: 4px; }
+    strong { font-weight: 700; }
+    em { font-style: italic; }
+    a  { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Cover block ──────────────────────────────────────────────────────── */
+    .cover {
+      background: linear-gradient(135deg, var(--green) 0%, #1b5e20 100%);
+      color: #fff;
+      border-radius: 8px;
+      padding: 36px 40px;
+      margin-bottom: 36px;
+    }
+    .cover h1 { color: #fff; font-size: 26pt; }
+    .cover .subtitle { font-size: 13pt; opacity: .88; margin: 4px 0 20px; font-family: 'Helvetica Neue', Arial, sans-serif; }
+    .cover-meta { display: flex; flex-wrap: wrap; gap: 10px 32px; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9.5pt; }
+    .cover-meta span { opacity: .85; }
+    .cover-meta strong { opacity: 1; color: #fff; }
+    .cover-tag {
+      display: inline-block;
+      background: rgba(255,255,255,.2);
+      border: 1px solid rgba(255,255,255,.4);
+      color: #fff;
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 8.5pt;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+
+    /* ── Callout boxes ────────────────────────────────────────────────────── */
+    .callout {
+      border-left: 4px solid var(--green);
+      background: var(--green-l);
+      padding: 12px 16px;
+      margin: 16px 0;
+      border-radius: 0 4px 4px 0;
+    }
+    .callout.blue  { border-color: var(--blue);   background: var(--blue-l); }
+    .callout.red   { border-color: var(--red);    background: var(--red-l); }
+    .callout.orange{ border-color: var(--orange); background: var(--orange-l); }
+    .callout.yellow{ border-color: #f9a825;       background: var(--yellow-l); }
+
+    /* ── Gemma badge ──────────────────────────────────────────────────────── */
+    .gemma-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(90deg, #1565c0, #4a148c);
+      color: #fff; border-radius: 20px; padding: 3px 12px 3px 8px;
+      font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9pt; font-weight: 700;
+    }
+    .gemma-badge::before { content: '✦'; font-size: 10pt; }
+
+    /* ── Tables ───────────────────────────────────────────────────────────── */
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 9.5pt; }
+    th { background: var(--green); color: #fff; text-align: left; padding: 7px 10px;
+         font-family: 'Helvetica Neue', Arial, sans-serif; font-weight: 600; }
+    td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:nth-child(even) td { background: #fafafa; }
+    tr:last-child td { border-bottom: none; }
+
+    /* ── Crisis level pills ───────────────────────────────────────────────── */
+    .pill {
+      display: inline-block; border-radius: 12px; padding: 1px 8px;
+      font-size: 8.5pt; font-weight: 700; font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
+    .pill.critical { background: #c62828; color: #fff; }
+    .pill.high     { background: #e65100; color: #fff; }
+    .pill.medium   { background: #f9a825; color: #212121; }
+    .pill.low      { background: #2e7d32; color: #fff; }
+    .pill.none     { background: #546e7a; color: #fff; }
+
+    /* ── Code blocks ──────────────────────────────────────────────────────── */
+    pre {
+      background: #1e1e1e; color: #d4d4d4;
+      border-radius: 6px; padding: 16px 18px; margin: 12px 0;
+      overflow-x: auto; font-size: 8.5pt; line-height: 1.55;
+      font-family: 'Courier New', 'Menlo', monospace;
+    }
+    code {
+      background: var(--code-bg); color: #c62828;
+      border-radius: 3px; padding: 1px 5px; font-size: 9pt;
+      font-family: 'Courier New', 'Menlo', monospace;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    /* ── Architecture diagram ─────────────────────────────────────────────── */
+    .arch-diagram {
+      background: #1e1e1e; color: #d4d4d4;
+      border-radius: 6px; padding: 18px 22px; margin: 14px 0;
+      font-family: 'Courier New', 'Menlo', monospace;
+      font-size: 8pt; line-height: 1.7;
+      overflow-x: auto;
+    }
+    .arch-diagram .comment { color: #6a9955; }
+    .arch-diagram .hl      { color: #4ec9b0; }
+    .arch-diagram .warn    { color: #ce9178; }
+
+    /* ── Data flow table ──────────────────────────────────────────────────── */
+    .flow-step {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 8px 0; border-bottom: 1px dashed var(--border);
+    }
+    .flow-step:last-child { border-bottom: none; }
+    .flow-num {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+      background: var(--green); color: #fff; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9pt; font-family: 'Helvetica Neue', Arial, sans-serif;
+      margin-top: 1px;
+    }
+    .flow-content { flex: 1; }
+    .flow-content strong { display: block; font-size: 9.5pt; }
+    .flow-content small  { color: var(--text-s); font-size: 9pt; }
+
+    /* ── Section divider ──────────────────────────────────────────────────── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+    /* ── Stats row ────────────────────────────────────────────────────────── */
+    .stats { display: flex; gap: 16px; flex-wrap: wrap; margin: 14px 0; }
+    .stat-box {
+      flex: 1; min-width: 120px;
+      background: var(--green-l); border: 1px solid #a5d6a7;
+      border-radius: 8px; padding: 12px 16px; text-align: center;
+    }
+    .stat-num { font-size: 18pt; font-weight: 700; color: var(--green); display: block; }
+    .stat-lbl { font-size: 8.5pt; color: var(--gray); font-family: 'Helvetica Neue', Arial, sans-serif; }
+
+    /* ── Footer ───────────────────────────────────────────────────────────── */
+    .footer {
+      margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border);
+      font-size: 8.5pt; color: var(--text-s); text-align: center;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    /* ── Print ────────────────────────────────────────────────────────────── */
+    @media print {
+      body { padding: 24px 32px; font-size: 10pt; }
+      pre, .arch-diagram { font-size: 7.5pt; }
+      h2 { page-break-after: avoid; }
+      pre, table, .callout, .stats { page-break-inside: avoid; }
+      .cover { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- COVER                                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="subtitle">Technical Write-up — Gemma 4 Good Hackathon</div>
+  <h1>ChatVida</h1>
+  <div class="subtitle">AI-Powered Crisis Support for Suicide Prevention in Latin America</div>
+  <div style="margin:8px 0 14px;">
+    <span class="cover-tag">Mental Health</span>
+    <span class="cover-tag">Crisis Prevention</span>
+    <span class="cover-tag">Edge AI</span>
+    <span class="cover-tag">Open Source</span>
+    <span class="cover-tag">Gemma 4</span>
+  </div>
+  <div class="cover-meta">
+    <span><strong>Author:</strong> Carlos Ponce — Schaller &amp; Ponce, Soluciones Educativas con IA</span>
+    <span><strong>Repository:</strong> <a href="https://github.com/Krl05oP11/ChatVida" style="color:#a5d6a7;">github.com/Krl05oP11/ChatVida</a> (public, MIT)</span>
+    <span><strong>Demo bot:</strong> @ChatVidaBot (active during evaluation)</span>
+    <span><strong>Submission:</strong> Kaggle / Google DeepMind — May 18, 2026</span>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- EXECUTIVE SUMMARY                                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="callout">
+  <strong>Executive Summary.</strong> ChatVida is a conversational AI system for emotional support and suicide crisis prevention, deployed on messaging platforms. It uses <strong>Gemma 4 running fully locally via Ollama</strong> — the only design choice that makes it ethically viable for mental health conversations. When a user's crisis escalates, the system notifies on-call psychologists in real time and enables a seamless handoff while keeping the AI engaged as a bridge. The system has completed a closed beta with early testers (200+ test conversations); institutional conversations with a local university and municipality are underway for broader deployment. The system is open-source, MIT-licensed, and deployable on any server in under 30 minutes.
+</div>
+
+<div class="stats">
+  <div class="stat-box"><span class="stat-num">5</span><span class="stat-lbl">crisis severity levels detected in real time</span></div>
+  <div class="stat-box"><span class="stat-num">&lt;3s</span><span class="stat-lbl">escalation alert to psychologist</span></div>
+  <div class="stat-box"><span class="stat-num">~22s</span><span class="stat-lbl">average end-to-end LLM response</span></div>
+  <div class="stat-box"><span class="stat-num">0</span><span class="stat-lbl">user data ever sent to the cloud</span></div>
+</div>
+
+<div class="callout blue" style="margin-top:16px; display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+  <div style="flex:1; min-width:200px;">
+    <strong>Demo video (3 min)</strong><br>
+    <a href="https://youtu.be/8rb8DYNa8lw" style="font-size:10pt;">▶ youtu.be/8rb8DYNa8lw</a><br>
+    <span style="font-size:9pt; color:var(--text-s);">Shows a full crisis escalation from first contact to psychologist handoff, with dashboard and voice interaction.</span>
+  </div>
+  <div style="flex:2; min-width:280px;">
+    <strong>Three things that make ChatVida different from every other mental health chatbot:</strong>
+  <ol style="margin:8px 0 0 20px;">
+    <li><strong>100% local inference — zero cloud exposure.</strong> Every conversation stays on the institution's server. The privacy guarantee is architectural, not contractual — there is no third-party to whom data could be disclosed.</li>
+    <li><strong>Real human escalation with seamless handoff.</strong> When the AI detects a crisis above a configurable threshold, on-call psychologists receive an alert in seconds. They can review the conversation, take control of the chat from a web dashboard, and resume AI support once the acute moment passes — all without the user switching platforms.</li>
+    <li><strong>Clinician-editable system prompt — no code, no restart.</strong> Mental health professionals can modify the AI's clinical protocols, language style, and crisis thresholds directly from the dashboard. Changes take effect on the next user message, with zero technical intervention required.</li>
+  </ol>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 1. PROBLEM STATEMENT                                                     -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>1. Problem Statement</h2>
+
+<p>Suicide is the <strong>second leading cause of death among people aged 15–29 in Argentina</strong> and most of Latin America. The Pan American Health Organization estimates the region accounts for 12% of global suicides while representing only 8% of the global population.</p>
+
+<p>The scale is documented. What is less discussed is where the gap actually lies: <strong>not in the absence of care, but in the timing and accessibility of that care.</strong></p>
+
+<p>Consider a 22-year-old university student at 3 AM, experiencing acute suicidal ideation for the first time. His options:</p>
+
+<ul>
+  <li><strong>Crisis hotlines:</strong> many operate 8–20h; the main national line (CAS 135) is 24h but wait times reach 20–40 minutes under peak demand</li>
+  <li><strong>Emergency room:</strong> fear of involuntary hospitalization is a documented barrier</li>
+  <li><strong>Friends or family:</strong> social stigma and terror of being "a burden" make disclosure nearly impossible in an acute moment</li>
+  <li><strong>Private psychologist:</strong> minimum ARS 15,000–25,000 per session — inaccessible to most students</li>
+  <li><strong>Nothing:</strong> the most common choice</li>
+</ul>
+
+<div class="callout blue">
+  ChatVida is designed to be <strong>the option that exists when nothing else does</strong> — available at 3 AM, free, private, and never judgmental. Not a therapist. Not a replacement for professional care. A first contact that listens, assesses risk, provides grounding, and connects to humans when the situation demands it.
+</div>
+
+<p>This is not an abstract problem. It is a solvable one — and the specific properties of Gemma 4 are what make the solution technically and ethically viable.</p>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 2. HOW GEMMA 4 IS INTEGRATED — THE CENTRAL ROLE                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>2. The Role of Gemma 4 — Core Intelligence</h2>
+
+<p><span class="gemma-badge">Gemma 4 by Google DeepMind</span></p>
+
+<p>Gemma 4 is not a component of ChatVida. It <em>is</em> ChatVida. Every message a user sends is analyzed, contextualized, and responded to by Gemma 4. Every crisis level assessment is made by Gemma 4. Every automatic categorization of conversation type is performed by Gemma 4. Every natural-language-to-SQL query in the clinical dashboard is translated by Gemma 4.</p>
+
+<p>The selection of Gemma 4 over every alternative was the most consequential technical and ethical decision in the project.</p>
+
+<h3>Why every alternative was rejected</h3>
+
+<h4>Cloud API alternatives (GPT-4o, Claude, Gemini API)</h4>
+<p><strong>Rejected on ethical grounds.</strong> Mental health conversations involve the most sensitive category of personal data under any privacy framework. Sending these conversations to third-party cloud servers — even encrypted, even with a DPA — is ethically incompatible with the trust relationship required for crisis support. A user in acute suicidal crisis will not send their darkest thoughts to a server they cannot see, owned by a company they have never heard of. Argentina's Ley 25.326 classifies health data as <em>datos sensibles</em> (sensitive data) requiring the highest protection standards; cloud API usage would require consent that, in an acute crisis context, cannot be meaningfully obtained.</p>
+
+<h4>Smaller local models (Mistral 7B, Llama 3.2, Phi-4)</h4>
+<p><strong>Rejected on capability grounds.</strong> Tested extensively during development. These models showed inconsistent adherence to the system prompt's crisis protocols, greater tendency to generate "reassuring" responses that minimize risk (which is dangerous), weaker emotional calibration in extended multi-turn conversations, and unreliable extraction of structured output (the <code>CRISIS_LEVEL:</code> tag that drives the escalation pipeline).</p>
+
+<h3>What makes Gemma 4 the right model for this use case</h3>
+
+<table>
+  <thead>
+    <tr><th>Property</th><th>Why it matters for ChatVida</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Local / edge execution</strong></td>
+      <td>No user message ever leaves the server. Privacy is a hard guarantee, not a policy. The E4B variant runs on an RTX 5070 Ti (16 GB VRAM) at ~50% utilization; the E2B variant runs on CPU-only hardware — the reality of hospitals, municipalities, and NGOs in Latin America.</td>
+    </tr>
+    <tr>
+      <td><strong>Open source &amp; auditable</strong></td>
+      <td>Any institution deploying ChatVida can inspect every system prompt, run their own evaluation scenarios, and verify how the model responds before deploying it with real users. This auditability is non-negotiable in a clinical context. Proprietary cloud models cannot provide it.</td>
+    </tr>
+    <tr>
+      <td><strong>Native multimodal</strong></td>
+      <td>Users in distress sometimes share images — a message that triggered them, a photo of a concerning situation. Gemma 4 processes images in the same inference call as the text, with no additional infrastructure or extra API calls.</td>
+    </tr>
+    <tr>
+      <td><strong>Consistent structured output</strong></td>
+      <td>The system prompt instructs Gemma 4 to append <code>CRISIS_LEVEL: &lt;level&gt;</code> at the end of every response. Gemma 4 produces this tag reliably, enabling the escalation pipeline. Smaller models produced this tag inconsistently, requiring a fallback keyword detector as the primary path rather than a safety net.</td>
+    </tr>
+    <tr>
+      <td><strong>Emotional calibration</strong></td>
+      <td>Extended crisis conversations require consistent tone — empathetic but not saccharine, direct but not clinical, grounding without dismissing. Gemma 4 maintains this calibration across long conversation threads better than tested alternatives.</td>
+    </tr>
+    <tr>
+      <td><strong>Multi-role LLM usage</strong></td>
+      <td>Gemma 4 serves four distinct roles in ChatVida: (1) empathetic conversation agent, (2) crisis severity classifier, (3) conversation type categorizer for the clinical dashboard, (4) natural language to SQL translator for clinical queries. One model, four functions, zero additional infrastructure.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  The open-source nature of Gemma 4 means that any institution deploying ChatVida can audit how the model responds to specific crisis scenarios before deploying it with real users. This auditability is <strong>non-negotiable in a clinical context</strong> — and impossible with proprietary cloud models.
+</div>
+
+<h3>Gemma 4 Function Calling — Structured Output at Inference Time</h3>
+
+<p>One of the defining capabilities promoted for Gemma 4 is <strong>native function calling</strong>: the ability to produce structured, machine-readable output alongside natural language responses in a single inference pass. ChatVida uses this capability at its core — not through a traditional function registry, but through a semantically equivalent pattern that predates and anticipates it.</p>
+
+<p>The system prompt instructs Gemma 4 to <em>always</em> append a structured tag as the final line of every response:</p>
+
+<pre><code>CRISIS_LEVEL: &lt;none|low|medium|high|critical&gt;</code></pre>
+
+<p>This is, structurally, a function call result. The model receives an implicit "function signature" in its system prompt (produce a crisis classification), executes it as part of its generation, and returns a typed, enumerated value alongside the conversational response. The application layer then consumes this structured output to trigger downstream actions — exactly what a function call dispatcher would do.</p>
+
+<p>The result is a <strong>dual-output inference architecture</strong>: one pass of Gemma 4 simultaneously produces (1) a compassionate, contextually appropriate crisis response for the user, and (2) a machine-readable severity classification for the escalation pipeline. This is function calling in its most direct form: structured, typed, action-triggering output generated without a second model invocation.</p>
+
+<p>ChatVida also uses Gemma 4's structured output capability for natural language to SQL translation in the clinical dashboard: given a plain-Spanish question, Gemma 4 produces a syntactically valid SQL SELECT statement — a second function-call pattern, where the "function" is query generation and the output schema is SQL grammar.</p>
+
+<h3>The unified inference call — eliminating round-trips</h3>
+
+<p>The most technically significant design decision is consolidating crisis detection and response generation into a <strong>single LLM call</strong>. The system prompt instructs Gemma 4 to append <code>CRISIS_LEVEL: &lt;level&gt;</code> as the last line of every response. The application layer extracts this with a regex and routes it to the escalation pipeline — all without a second round-trip to the model.</p>
+
+<pre><code># core/llm_agent.py — generate_response_unified()
+raw = response.json().get("message", {}).get("content", "")
+
+# Extract CRISIS_LEVEL appended by Gemma 4
+crisis_level = "none"
+content = raw
+if "\nCRISIS_LEVEL:" in raw:
+    parts = raw.rsplit("\nCRISIS_LEVEL:", 1)
+    content = parts[0].strip()
+    level_str = parts[1].strip().lower().split()[0].strip(".,;:")
+    if level_str in {"none", "low", "medium", "high", "critical"}:
+        crisis_level = level_str
+else:
+    # Gemma 4 didn't include the tag — keyword fallback as safety net
+    crisis_level = self._keyword_crisis_level(last_message)</code></pre>
+
+<p>This architecture reduced end-to-end response latency from ~55 seconds (two sequential inference calls) to <strong>~22–30 seconds</strong> — a critical improvement when a person in crisis is waiting for a response.</p>
+
+<p>The system prompt also instructs Gemma 4 to respond in the same language the user writes in, making ChatVida inherently multilingual — Spanish, Portuguese, English, or any other language Gemma 4 supports — without any additional translation layer.</p>
+
+<h3>ChatVida vs other mental health chatbots</h3>
+
+<p>The landscape of mental health chatbots is growing, but every major alternative was built on a cloud-SaaS model. ChatVida's design is differentiated at the infrastructure level, not just feature level.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Feature</th>
+      <th>ChatVida</th>
+      <th>Woebot</th>
+      <th>Wysa</th>
+      <th>Replika</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Inference location</strong></td>
+      <td>✅ 100% local / edge</td>
+      <td>❌ Cloud API</td>
+      <td>❌ Cloud API</td>
+      <td>❌ Cloud API</td>
+    </tr>
+    <tr>
+      <td><strong>Data leaves the server</strong></td>
+      <td>✅ Never</td>
+      <td>❌ Always</td>
+      <td>❌ Always</td>
+      <td>❌ Always</td>
+    </tr>
+    <tr>
+      <td><strong>Real human escalation</strong></td>
+      <td>✅ Automated + handoff</td>
+      <td>❌ No</td>
+      <td>⚠️ Link redirect only</td>
+      <td>❌ No</td>
+    </tr>
+    <tr>
+      <td><strong>Voice in + voice out</strong></td>
+      <td>✅ Both (Whisper + XTTS)</td>
+      <td>❌ No</td>
+      <td>❌ No</td>
+      <td>⚠️ Voice out only</td>
+    </tr>
+    <tr>
+      <td><strong>Clinician-editable prompt</strong></td>
+      <td>✅ Real-time, no code</td>
+      <td>❌ No</td>
+      <td>❌ No</td>
+      <td>❌ No</td>
+    </tr>
+    <tr>
+      <td><strong>Open source</strong></td>
+      <td>✅ MIT license</td>
+      <td>❌ Proprietary</td>
+      <td>❌ Proprietary</td>
+      <td>❌ Proprietary</td>
+    </tr>
+    <tr>
+      <td><strong>Spanish / LATAM native</strong></td>
+      <td>✅ Primary design target</td>
+      <td>⚠️ English-first</td>
+      <td>⚠️ English-first</td>
+      <td>⚠️ English-first</td>
+    </tr>
+    <tr>
+      <td><strong>Cost to institution</strong></td>
+      <td>✅ Free (self-hosted)</td>
+      <td>❌ Per-user SaaS</td>
+      <td>❌ Per-user SaaS</td>
+      <td>❌ Per-user SaaS</td>
+    </tr>
+    <tr>
+      <td><strong>Deployable &lt;30 min</strong></td>
+      <td>✅ Docker Compose</td>
+      <td>❌ SaaS only</td>
+      <td>❌ SaaS only</td>
+      <td>❌ SaaS only</td>
+    </tr>
+  </tbody>
+</table>
+
+<p style="font-size:9pt; color:var(--text-s);">Woebot, Wysa, and Replika features as publicly documented at submission date. ✅ = fully implemented. ⚠️ = partial. ❌ = not available.</p>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 3. ARCHITECTURE OVERVIEW                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>3. Architecture Overview</h2>
+
+<p>ChatVida is a fully local, containerized system. Every component runs on the same server. No data leaves the machine.</p>
+
+<div class="arch-diagram">
+<span class="comment">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="comment">│  MESSAGING CHANNELS  (current: Telegram │ future: WhatsApp, others) │</span>
+<span class="comment">└───────────────────────────────┬─────────────────────────────────────┘</span>
+                                │  python-telegram-bot 21.9 (long poll)
+                                ▼
+<span class="hl">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="hl">│  INTEGRATION LAYER  (integrations/telegram.py)                      │</span>
+<span class="hl">│  • Text messages  • Voice notes (→ Whisper STT)  • Images           │</span>
+<span class="hl">└───────────────────────────────┬─────────────────────────────────────┘</span>
+                                │
+                                ▼
+<span class="hl">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="hl">│  CONTEXT MANAGER  (core/context_manager.py)                         │</span>
+<span class="hl">│  • Redis cache (last 50 msgs, TTL 1h)                               │</span>
+<span class="hl">│  • PostgreSQL fallback for cold context                             │</span>
+<span class="hl">└───────────────────────────────┬─────────────────────────────────────┘</span>
+                                │
+                                ▼
+<span class="warn">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="warn">│  GEMMA 4 via OLLAMA  (core/llm_agent.py)                           │</span>
+<span class="warn">│  Model: gemma4:e4b │ GPU: RTX 5070 Ti │ Host: http://localhost:11434│</span>
+<span class="warn">│  Single inference call → response text + CRISIS_LEVEL tag          │</span>
+<span class="warn">└─────────────┬──────────────────────────┬────────────────────────────┘</span>
+              │                          │
+              ▼ (parallel)               ▼ (parallel)
+<span class="hl">┌─────────────────────┐  ┌──────────────────────────────────────────┐</span>
+<span class="hl">│  ESCALATION ENGINE  │  │  TTS ENGINE  (core/tts.py)               │</span>
+<span class="hl">│  (core/escalation)  │  │  Primary: Coqui XTTS v2 (host:5002)     │</span>
+<span class="hl">│  level ≥ high →     │  │  Fallback: edge-tts (always available)   │</span>
+<span class="hl">│  alert all on-call  │  │  Output: OGG voice note → Telegram       │</span>
+<span class="hl">│  psychologists via  │  └──────────────────────────────────────────┘</span>
+<span class="hl">│  Telegram (async)   │</span>
+<span class="hl">└─────────────────────┘</span>
+              │
+              ▼
+<span class="hl">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="hl">│  PERSISTENCE  (database/)                                           │</span>
+<span class="hl">│  PostgreSQL 16 — users, conversations, messages, psychologists,     │</span>
+<span class="hl">│  system_settings, research_metrics                                  │</span>
+<span class="hl">└──────────────────────────────────┬──────────────────────────────────┘</span>
+                                   │
+                                   ▼
+<span class="hl">┌─────────────────────────────────────────────────────────────────────┐</span>
+<span class="hl">│  CLINICAL DASHBOARD  (FastAPI, server-rendered, main.py)            │</span>
+<span class="hl">│  • Crisis inbox sorted by severity  • Conversation detail + SSE     │</span>
+<span class="hl">│  • Psychologist handoff relay       • NL→SQL queries (Gemma 4)     │</span>
+<span class="hl">│  • Metrics tab (Chart.js)           • Configuration panel          │</span>
+<span class="hl">└─────────────────────────────────────────────────────────────────────┘</span></div>
+
+<h3>Service map</h3>
+
+<table>
+  <thead>
+    <tr><th>Service</th><th>Technology</th><th>Host Port</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Gemma 4 LLM</strong></td><td>Ollama + gemma4:e4b</td><td>11434</td><td>Host-native; RTX 5070 Ti; 5-min keep-alive TTL</td></tr>
+    <tr><td><strong>FastAPI app</strong></td><td>Python 3.11, uvicorn</td><td>127.0.0.1:18000</td><td>Async throughout; dashboard bound to localhost only</td></tr>
+    <tr><td><strong>PostgreSQL</strong></td><td>PostgreSQL 16</td><td>15432</td><td>6 tables; all conversation and user data</td></tr>
+    <tr><td><strong>Redis</strong></td><td>Redis 7</td><td>16379</td><td>Context cache; appendonly persistence; TTL 1h</td></tr>
+    <tr><td><strong>STT</strong></td><td>faster-whisper base (CPU INT8)</td><td>—</td><td>~5s transcription for 30-second voice note</td></tr>
+    <tr><td><strong>TTS primary</strong></td><td>Coqui XTTS v2</td><td>5002</td><td>Host systemd service; warm Argentine Spanish voice</td></tr>
+    <tr><td><strong>TTS fallback</strong></td><td>edge-tts ≥7.0.0</td><td>—</td><td>12 ES voices; always available in container</td></tr>
+    <tr><td><strong>WhatsApp</strong></td><td>Evolution API v2 + Baileys</td><td>18080</td><td>Container running; integration deferred (see §10)</td></tr>
+  </tbody>
+</table>
+
+<h3>Database schema (key tables)</h3>
+
+<table>
+  <thead>
+    <tr><th>Table</th><th>Key columns</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>users</code></td><td><code>user_identifier</code> (e.g. <code>tg_12345</code>), <code>channel</code> ∈ {telegram, whatsapp, email}</td></tr>
+    <tr><td><code>conversations</code></td><td><code>crisis_level</code>, <code>escalated_to_human</code>, <code>crisis_category_auto</code>, <code>resolution_type</code></td></tr>
+    <tr><td><code>messages</code></td><td><code>role</code> ∈ {user, assistant, system}, <code>sentiment_score</code>, <code>crisis_keywords</code> (JSONB)</td></tr>
+    <tr><td><code>psychologists</code></td><td><code>telegram_chat_id</code>, <code>is_active</code>; managed from dashboard</td></tr>
+    <tr><td><code>system_settings</code></td><td>Key/value store for hot-reloadable config (system prompt, TTS voice, rate, pitch)</td></tr>
+    <tr><td><code>research_metrics</code></td><td>Optional float metrics per conversation for longitudinal research</td></tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 4. VOICE INTERACTION                                                      -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>4. Voice Interaction — Bidirectional Audio</h2>
+
+<div class="callout">
+  <strong>A person in acute crisis often cannot type.</strong> Shaking hands, tear-blurred vision, or the raw vulnerability of the moment make a keyboard a barrier rather than a bridge. ChatVida speaks and listens.
+</div>
+
+<p>ChatVida supports full bidirectional voice conversations on Telegram. A user can send a voice note — and receive one back. This changes the emotional register of the interaction entirely: hearing a calm, warm voice respond in an empathetic tone is a qualitatively different experience from reading text on a screen, especially for someone in distress.</p>
+
+<h3>Incoming voice: transcription pipeline</h3>
+
+<div class="flow-step">
+  <div class="flow-num">1</div>
+  <div class="flow-content">
+    <strong>User sends a voice note via Telegram</strong>
+    <small>The Telegram bot receives the audio file and downloads it. Any duration is supported; typical crisis messages run 10–60 seconds.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">2</div>
+  <div class="flow-content">
+    <strong>faster-whisper transcription (~5s for a 30-second note)</strong>
+    <small>Model: <code>Systran/faster-whisper-base</code>, running on CPU with INT8 quantization. No GPU required for this step. The transcribed text is the input to Gemma 4.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">3</div>
+  <div class="flow-content">
+    <strong>Voice context flag injected for Gemma 4</strong>
+    <small>The transcription is prefixed with <code>[Mensaje de voz transcripto — prestá especial atención al tono emocional]</code> before being sent to the LLM. This instructs Gemma 4 to interpret the message with heightened sensitivity to emotional subtext — something a voice recording implies even when the words themselves seem neutral.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">4</div>
+  <div class="flow-content">
+    <strong>Crisis detection and response as normal</strong>
+    <small>The transcribed text enters the standard <code>generate_response_unified()</code> pipeline. Crisis level detection, escalation, and database persistence are identical to text messages.</small>
+  </div>
+</div>
+
+<h3>Outgoing voice: TTS synthesis pipeline</h3>
+
+<p>ChatVida's response is delivered in two parallel streams: a text message (sent immediately) and a voice note (synthesized and sent within seconds). The voice synthesis runs as an <code>asyncio.create_task()</code> in parallel with database writes, minimizing additional latency.</p>
+
+<table>
+  <thead>
+    <tr><th>Engine</th><th>Technology</th><th>When used</th><th>Characteristics</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Primary</strong></td>
+      <td>Coqui XTTS v2</td>
+      <td>When host service is reachable at port 5002</td>
+      <td>Deep neural TTS with voice cloning; warm, natural Argentine Spanish; emotionally nuanced prosody</td>
+    </tr>
+    <tr>
+      <td><strong>Fallback</strong></td>
+      <td>Microsoft edge-tts ≥7.0.0</td>
+      <td>Automatic fallback if Coqui is unreachable</td>
+      <td>12 curated Spanish voices (see table below); always available inside the container; no additional services required</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>The synthesized audio is delivered as an OGG Opus file — Telegram's native voice note format — which allows it to appear as a proper voice message in the user's chat, complete with waveform visualization and playback controls.</p>
+
+<h3>Available voice personas (edge-tts fallback)</h3>
+
+<p>All 12 voices are configured with identical emotional parameters (rate and pitch), ensuring a consistent affective presentation regardless of which voice is active. The voice, rate, and pitch are configurable from the clinical dashboard without restarting the application.</p>
+
+<table>
+  <thead>
+    <tr><th>Voice ID</th><th>Name</th><th>Country</th><th>Gender</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>es-AR-TomasNeural</code></td><td>Tomás</td><td>Argentina 🇦🇷</td><td>♂ Male</td></tr>
+    <tr><td><code>es-AR-ElenaNeural</code></td><td>Elena</td><td>Argentina 🇦🇷</td><td>♀ Female</td></tr>
+    <tr><td><code>es-ES-AlvaroNeural</code></td><td>Álvaro</td><td>Spain 🇪🇸</td><td>♂ Male</td></tr>
+    <tr><td><code>es-ES-ElviraNeural</code></td><td>Elvira</td><td>Spain 🇪🇸</td><td>♀ Female</td></tr>
+    <tr><td><code>es-MX-JorgeNeural</code></td><td>Jorge</td><td>Mexico 🇲🇽</td><td>♂ Male</td></tr>
+    <tr><td><code>es-MX-DaliaNeural</code></td><td>Dalia</td><td>Mexico 🇲🇽</td><td>♀ Female</td></tr>
+    <tr><td><code>es-CO-GonzaloNeural</code></td><td>Gonzalo</td><td>Colombia 🇨🇴</td><td>♂ Male</td></tr>
+    <tr><td><code>es-CO-SalomeNeural</code></td><td>Salomé</td><td>Colombia 🇨🇴</td><td>♀ Female</td></tr>
+    <tr><td><code>es-CL-LorenzoNeural</code></td><td>Lorenzo</td><td>Chile 🇨🇱</td><td>♂ Male</td></tr>
+    <tr><td><code>es-UY-MateoNeural</code></td><td>Mateo</td><td>Uruguay 🇺🇾</td><td>♂ Male</td></tr>
+    <tr><td><code>es-VE-SebastianNeural</code></td><td>Sebastián</td><td>Venezuela 🇻🇪</td><td>♂ Male</td></tr>
+    <tr><td><code>es-PE-AlexNeural</code></td><td>Alex</td><td>Perú 🇵🇪</td><td>♂ Male</td></tr>
+  </tbody>
+</table>
+
+<div class="callout blue">
+  <strong>Clinical rationale for voice response.</strong> Research on emotional regulation and crisis intervention consistently shows that human (and para-human) voice carries prosodic cues — pace, warmth, steadiness — that text cannot replicate. When a person in acute distress hears a calm, unhurried voice acknowledge their pain and ask a grounding question, the physiological response is measurably different from reading the same words. ChatVida's voice capability is not a feature. It is a therapeutic design choice.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 5. CLINICAL DASHBOARD                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>5. Clinical Dashboard — Professional Tools</h2>
+
+<p>The clinical dashboard is the interface through which mental health professionals interact with ChatVida's data, manage the system's behavior, monitor active conversations, and conduct research. It is a full web application served by FastAPI on <code>http://127.0.0.1:18000/dashboard</code>, protected by HTTP Basic Auth, and accessible only from the server's localhost — never exposed to the public internet.</p>
+
+<p>The dashboard is organized into four tabs, each designed for a specific professional function:</p>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
+  <div style="background:var(--red-l);border:1px solid #ef9a9a;border-radius:6px;padding:8px 14px;font-weight:700;font-size:10pt;">🔴 Conversaciones</div>
+  <div style="background:var(--gray-l);border:1px solid var(--border);border-radius:6px;padding:8px 14px;font-weight:700;font-size:10pt;">⚙️ Configuración</div>
+  <div style="background:var(--blue-l);border:1px solid #90caf9;border-radius:6px;padding:8px 14px;font-weight:700;font-size:10pt;">📊 Métricas</div>
+  <div style="background:var(--green-l);border:1px solid #a5d6a7;border-radius:6px;padding:8px 14px;font-weight:700;font-size:10pt;">🔍 Consultas</div>
+</div>
+
+<hr>
+
+<h3>Tab 🔴 Conversaciones — Real-Time Crisis Inbox</h3>
+
+<p>The Conversations tab is the operational center of the dashboard — the view that an on-call psychologist keeps open during their shift.</p>
+
+<p><strong>Crisis inbox:</strong> all conversations are displayed sorted by crisis severity (critical → high → medium → low → none), with color-coded severity badges (red border for CRITICAL, orange for HIGH, etc.). Each card shows: anonymized user identifier, channel (Telegram/WhatsApp), last message excerpt, crisis level, category, resolution status, timestamp of last interaction, and whether the conversation is currently in human handoff.</p>
+
+<p><strong>Filters:</strong> the inbox supports three simultaneous filters — by crisis category (ideación suicida, depresión, ansiedad / pánico, violencia doméstica, duelo, abuso de sustancias, etc.), by resolution type (crisis contenida, derivación profesional, acompañamiento continuo, pérdida de contacto, intervención de emergencia), and by escalation status. Applied filters are persistent within the session and can be cleared with one click.</p>
+
+<p><strong>Summary statistics:</strong> the top of the tab displays four real-time counters: total CRITICAL conversations, total HIGH, total escalated to human, and total active psychologists.</p>
+
+<p><strong>Conversation detail:</strong> clicking any conversation opens a full detail view with the complete message history displayed as a chat interface — user messages on the left, ChatVida responses on the right, psychologist messages in green during handoff periods. The view includes:</p>
+<ul>
+  <li>Clinical classification panel: crisis level badge, clinical category (auto-detected by Gemma 4 + editable by psychologist), resolution type selector, resolution notes field</li>
+  <li>Real-time SSE feed: new messages from the user appear automatically via Server-Sent Events at <code>/dashboard/conversation/{id}/events</code> — no page refresh required</li>
+  <li>Handoff controls: "🤝 Tomar el chat" button (activates bidirectional relay), send-message panel (psychologist can write directly to the user from the dashboard), "🏳 Liberar" button (closes handoff and returns conversation to AI)</li>
+  <li>Conversation management: delete (protected by confirmation and configurable environment variable), categorization, resolution status update</li>
+</ul>
+
+<div class="callout orange">
+  <strong>A critical design detail: handoff conversations never time out.</strong> Standard conversations expire after 30 minutes of inactivity (Redis TTL). A conversation in active human handoff ignores this timeout entirely — the connection between user and psychologist stays open for as long as the professional needs.
+</div>
+
+<hr>
+
+<h3>⚙️ Tab Configuración — Clinical Customization</h3>
+
+<p>The Configuration tab is where the clinical team adapts ChatVida's behavior to their specific institutional context, professional protocols, and therapeutic orientation. Three subsystems are fully configurable from this tab, all without restarting the application.</p>
+
+<h4>System Prompt Editor — Direct Clinical Control</h4>
+
+<p>This is the most powerful tool in the dashboard. The system prompt is the complete instruction set that governs every aspect of Gemma 4's behavior: its communication style, its crisis response protocols, the questions it asks, the language it uses, the resources it mentions, and the boundaries it respects.</p>
+
+<p>The editor is a full-size textarea (420px height, monospace font, character counter) that allows the clinical team to modify the system prompt in real time. Changes are <strong>immediate and require no server restart</strong> — the prompt is stored in PostgreSQL's <code>system_settings</code> table and cached in memory; saving from the dashboard updates both simultaneously.</p>
+
+<div class="callout">
+  <strong>Why this matters for clinical teams.</strong> Crisis intervention protocols evolve. Research produces new evidence about what language works and what doesn't at different risk levels. Institutional contexts differ — a university deployment may need different guardrails and tone than a municipal health center serving a rural population. The system prompt editor allows clinical teams to adapt ChatVida to the latest evidence-based protocols without any developer involvement.
+</div>
+
+<p>Examples of customizations a clinical team can make directly from the dashboard:</p>
+<ul>
+  <li>Adapting the crisis threshold criteria to match the institution's clinical standards</li>
+  <li>Specifying which local crisis resources to mention (and at what crisis level)</li>
+  <li>Adjusting the communication register — more formal for some populations, more colloquial for others</li>
+  <li>Adding specific grounding techniques aligned with the team's therapeutic approach (DBT, ACT, CBT-based)</li>
+  <li>Modifying the AI disclosure language to match institutional communication guidelines</li>
+  <li>Updating crisis keywords that trigger specific response patterns</li>
+</ul>
+
+<p>A "Restaurar por defecto" (Restore default) button is always available, allowing the team to revert to the baseline clinical protocol if an experimental change produces undesired results. The default prompt includes the mandatory <code>CRISIS_LEVEL:</code> tag block — the dashboard warns operators that this block must always be present, as it drives the entire escalation pipeline.</p>
+
+<h4>Voice Configuration — Adapting the Therapeutic Presence</h4>
+
+<p>Three voice parameters are adjustable from the dashboard, affecting all voice responses immediately upon saving:</p>
+
+<table>
+  <thead><tr><th>Parameter</th><th>Range</th><th>Clinical significance</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Voice</strong></td>
+      <td>12 neural voices (see §4)</td>
+      <td>A male Argentine voice may resonate differently with a rural adolescent than a neutral Spanish voice. Institutions can match the voice to their population's cultural context.</td>
+    </tr>
+    <tr>
+      <td><strong>Rate (speed)</strong></td>
+      <td>−50% to +20%</td>
+      <td>Slower speech is associated with greater perceived empathy and gravitas. The default (−18%) is deliberately slower than natural conversation — calming rather than efficient.</td>
+    </tr>
+    <tr>
+      <td><strong>Pitch</strong></td>
+      <td>−15 Hz to +10 Hz</td>
+      <td>A slightly lower pitch conveys steadiness and trustworthiness. The default (−5 Hz) positions the voice as grounded, not anxious.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>A "▶ Probar voz actual" (Test current voice) button sends a synthetic test phrase through the active TTS configuration and plays the resulting audio directly in the browser, allowing operators to audition the change before it affects real users.</p>
+
+<h4>Professional Team Management</h4>
+
+<p>The psychologist registry is managed entirely from this tab. Each professional entry includes: name, role/title, Telegram Chat ID, and active/inactive toggle. Adding a new team member requires only their name, role, and Telegram Chat ID — obtainable in seconds by messaging the @userinfobot on Telegram.</p>
+
+<p>A "Nuevos en Telegram" (New Telegram users) panel displays recent users who have contacted the bot and are not yet registered as professionals — enabling rapid onboarding of new team members who have already verified their Telegram account by testing the bot.</p>
+
+<p>Toggle status (active/inactive) allows shift management: a psychologist can be marked inactive outside their on-call hours, ensuring escalation alerts only reach available professionals.</p>
+
+<hr>
+
+<h3>📊 Tab Métricas — Evidence for Research and Institutional Reporting</h3>
+
+<p>The Metrics tab transforms ChatVida's operational data into visualizations designed for two distinct audiences: clinical supervisors who need operational oversight, and researchers who need evidence of impact.</p>
+
+<p><strong>Summary statistics (5 KPIs):</strong></p>
+<table>
+  <thead><tr><th>Metric</th><th>What it measures</th></tr></thead>
+  <tbody>
+    <tr><td>Total conversations</td><td>Volume of interactions in the selected period</td></tr>
+    <tr><td>Unique users</td><td>Distinct individuals who have used the service</td></tr>
+    <tr><td>Total messages</td><td>Aggregate message count (proxy for engagement depth)</td></tr>
+    <tr><td>Escalation rate (%)</td><td>Proportion of conversations that triggered human escalation — a key safety metric</td></tr>
+    <tr><td>Average response time</td><td>End-to-end LLM response latency — operational performance indicator</td></tr>
+  </tbody>
+</table>
+
+<p><strong>Four interactive charts (Chart.js):</strong></p>
+<ul>
+  <li><strong>Conversations per day (bar chart):</strong> temporal distribution of service usage; identifies peaks (weekends, exam periods, seasonal patterns)</li>
+  <li><strong>Crisis distribution (doughnut chart):</strong> proportion of conversations at each severity level (none/low/medium/high/critical); the most important indicator of population risk profile</li>
+  <li><strong>Escalations per day (bar chart):</strong> temporal distribution of human intervention events; identifies whether on-call capacity matches demand</li>
+  <li><strong>Sentiment trend (line chart):</strong> average emotional sentiment over time; tracks whether the service correlates with improved emotional state across the user population</li>
+</ul>
+
+<p><strong>Time period selector:</strong> all metrics are available for three windows — last 7 days, last 30 days, and all-time — with a single click. The dashboard recalculates all four charts and all five KPIs for the selected period.</p>
+
+<div class="callout blue">
+  <strong>For research teams.</strong> The combination of crisis distribution data, escalation rates, sentiment trends, and per-conversation outcome classifications (resolution type) provides the core dataset for longitudinal studies on AI-assisted crisis intervention effectiveness. This data structure was designed in consultation with the peer-reviewed literature on mental health chatbot evaluation metrics.
+</div>
+
+<hr>
+
+<h3>🔍 Tab Consultas — Natural Language Database Queries</h3>
+
+<p>The Queries tab exposes the full ChatVida database to clinical researchers and supervisors through a natural language interface powered by Gemma 4. No SQL knowledge is required — but full SQL control is available for those who want it.</p>
+
+<h4>The NL→SQL workflow</h4>
+
+<div class="flow-step">
+  <div class="flow-num">1</div>
+  <div class="flow-content">
+    <strong>Write a question in plain Spanish</strong>
+    <small>Examples: "¿Cuántas conversaciones con ideación suicida tuvimos este mes?", "Mostrá las últimas 10 conversaciones escaladas", "¿Qué porcentaje de conversaciones terminó en crisis contenida?", "Promedio de mensajes por conversación escalada la semana pasada"</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">2</div>
+  <div class="flow-content">
+    <strong>Gemma 4 translates to SQL</strong>
+    <small>The question is sent to <code>/dashboard/queries/translate</code>, which calls <code>llm_agent.nl_to_sql()</code>. Gemma 4 receives the full database schema as context and generates a safe SELECT query. Temperature is set to 0.05 for maximum determinism in SQL generation.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">3</div>
+  <div class="flow-content">
+    <strong>Review and optionally edit the SQL</strong>
+    <small>The generated SQL appears in an editable textarea. Researchers can inspect it, modify it, or write their own SQL directly. This is the "trust but verify" layer — the human always reviews before execution.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">4</div>
+  <div class="flow-content">
+    <strong>Execute and review results</strong>
+    <small>Results appear as a paginated table with column headers. Execution time in milliseconds is displayed. A SELECT-only guard rejects any query containing INSERT, UPDATE, DELETE, or DROP — the database cannot be modified from this interface.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">5</div>
+  <div class="flow-content">
+    <strong>Export in 7 formats</strong>
+    <small>Any result set can be exported in the format required by the downstream workflow — directly from the dashboard, with one click.</small>
+  </div>
+</div>
+
+<h4>Export formats</h4>
+
+<table>
+  <thead><tr><th>Format</th><th>Library</th><th>Typical use case</th></tr></thead>
+  <tbody>
+    <tr><td><strong>JSON</strong></td><td>stdlib</td><td>API integration, programmatic data processing, feeding into analysis scripts</td></tr>
+    <tr><td><strong>CSV</strong></td><td>stdlib</td><td>Import into Excel, SPSS, R, STATA, Google Sheets</td></tr>
+    <tr><td><strong>XLSX</strong></td><td>openpyxl 3.1.5</td><td>Excel with formatting; standard for clinical and administrative reporting</td></tr>
+    <tr><td><strong>TXT</strong></td><td>stdlib (tab-separated)</td><td>Maximum compatibility; human-readable in any text editor</td></tr>
+    <tr><td><strong>Markdown</strong></td><td>stdlib</td><td>Documentation, GitHub, Notion, Obsidian — research notes and reports</td></tr>
+    <tr><td><strong>PDF</strong></td><td>reportlab 4.2.5</td><td>Formal clinical reports, institutional documentation, regulatory submissions</td></tr>
+    <tr><td><strong>DOCX</strong></td><td>python-docx 1.1.2</td><td>Editable Word documents for clinical teams who need to annotate results</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>Research use case example.</strong> A clinical supervisor wants to know the escalation rate for conversations categorized as "ideación suicida" during the first month of the pilot, broken down by day of week. They type the question in plain Spanish. Gemma 4 generates the SQL. The supervisor reviews it, executes it, sees the table, and exports it as XLSX for inclusion in their institutional report — without writing a single line of code, and without accessing any personally identifiable information (all user identifiers are anonymized hashes).
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 6. ESCALATION PROTOCOL                                                   -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>6. Escalation Protocol — Technical Explanation</h2>
+
+<p>The escalation protocol is ChatVida's most critical safety mechanism. It is the bridge between AI-assisted first contact and human clinical intervention.</p>
+
+<h3>Crisis classification tiers</h3>
+
+<table>
+  <thead>
+    <tr><th>Level</th><th>Criteria (from system prompt)</th><th>System action</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="pill none">NONE</span></td>
+      <td>Neutral message, general inquiry, positive state</td>
+      <td>Standard empathetic response</td>
+    </tr>
+    <tr>
+      <td><span class="pill low">LOW</span></td>
+      <td>Mild distress, everyday stress, general worry</td>
+      <td>Empathetic response; active listening questions</td>
+    </tr>
+    <tr>
+      <td><span class="pill medium">MEDIUM</span></td>
+      <td>Deep sadness, significant anxiety, clear suffering without immediate risk</td>
+      <td>Empathetic response + mention of professional resources</td>
+    </tr>
+    <tr>
+      <td><span class="pill high">HIGH</span></td>
+      <td>Severe hopelessness, expressions of not wanting to live (no concrete plan)</td>
+      <td>Empathetic response + crisis line numbers + <strong>immediate alert to all on-call psychologists</strong></td>
+    </tr>
+    <tr>
+      <td><span class="pill critical">CRITICAL</span></td>
+      <td>Active suicidal ideation, concrete plans, immediate urgency</td>
+      <td>Emergency response + crisis numbers + <strong>immediate alert</strong> + conversation flagged</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>A key invariant: <strong>crisis level only escalates, never de-escalates within a conversation.</strong> A conversation that reaches CRITICAL stays CRITICAL in the database regardless of subsequent messages — ensuring the clinical record accurately reflects the peak risk reached.</p>
+
+<h3>Escalation flow</h3>
+
+<div class="flow-step">
+  <div class="flow-num">1</div>
+  <div class="flow-content">
+    <strong>Crisis detected by Gemma 4</strong>
+    <small>The <code>CRISIS_LEVEL:</code> tag appended to the model response is extracted by <code>generate_response_unified()</code>. If the tag is absent (rare), keyword-based detection serves as fallback.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">2</div>
+  <div class="flow-content">
+    <strong>Threshold check: level ≥ HIGH?</strong>
+    <small><code>EscalationManager.check_and_escalate()</code> in <code>core/escalation.py</code> is called. If level is <code>none</code>, <code>low</code>, or <code>medium</code>, the call returns immediately. No psychologist is notified.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">3</div>
+  <div class="flow-content">
+    <strong>Duplicate escalation guard</strong>
+    <small>The system checks <code>conversation.escalated_to_human</code> in PostgreSQL. If already <code>true</code>, the escalation is skipped to prevent notification spam for the same incident.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">4</div>
+  <div class="flow-content">
+    <strong>Database: mark conversation as escalated</strong>
+    <small><code>escalated_to_human = True</code> and <code>escalation_timestamp = now()</code> are committed before sending any notification — ensuring the record exists even if notifications fail.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">5</div>
+  <div class="flow-content">
+    <strong>Parallel notification to all active psychologists</strong>
+    <small>All psychologists with <code>is_active = True</code> are fetched from the database. <code>asyncio.gather()</code> sends Telegram messages to all of them simultaneously. Whoever is available responds — no ACK required, no queue, no dispatch algorithm.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">6</div>
+  <div class="flow-content">
+    <strong>Alert content and action buttons</strong>
+    <small>Each psychologist receives: urgency level, channel (Telegram / WhatsApp), anonymized user identifier, timestamp, and the last message text (up to 300 chars). Telegram inline buttons: <strong>🤝 Tomar el chat</strong> (take the chat) and <strong>📋 Últimos mensajes</strong> (show history).</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">7</div>
+  <div class="flow-content">
+    <strong>Handoff: AI silenced, human relay activated</strong>
+    <small>When a psychologist presses "🤝 Tomar el chat," a bidirectional relay is established. The psychologist's messages are forwarded to the user; the user's replies are forwarded to the psychologist. ChatVida ceases to generate AI responses. The transition is transparent to the user — no notification that the conversation partner changed.</small>
+  </div>
+</div>
+<div class="flow-step">
+  <div class="flow-num">8</div>
+  <div class="flow-content">
+    <strong>Fallback: no psychologist available</strong>
+    <small>If no psychologist is active in the system, the user receives an immediate message with the national crisis line numbers (CAS 135, SAME 107, 911). No crisis reaches a dead end silently.</small>
+  </div>
+</div>
+
+<h3>Psychologist dashboard during handoff</h3>
+
+<p>The clinical dashboard provides real-time visibility during and after escalation:</p>
+<ul>
+  <li><strong>Conversation inbox:</strong> all active conversations sorted by crisis severity, color-coded (critical = red border, high = orange, etc.)</li>
+  <li><strong>Live SSE feed:</strong> <code>/dashboard/conversation/{id}/events</code> pushes new messages every 2 seconds — no manual refresh needed</li>
+  <li><strong>Send from dashboard:</strong> psychologists can respond to the user directly from the web interface without opening Telegram, with messages saved to the database as <code>role="assistant"</code> with <code>{"handoff": true}</code> metadata</li>
+  <li><strong>Handoff release:</strong> <code>/liberar</code> command in Telegram or button in dashboard closes the relay and returns the conversation to AI assistance</li>
+</ul>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- CONVERSATION EXCERPT                                                      -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>7. System in Action — Annotated Conversation Excerpt</h2>
+
+<p>The following is an excerpt from a simulated evaluation session. User messages are in Spanish (the native language of the target population). The system responds in the same language. Crisis levels are shown as they were assessed by Gemma 4 in real time.</p>
+
+<div class="callout yellow">
+  <strong>Note:</strong> This excerpt uses a simulated test session with synthesized messages representative of real crisis patterns, conducted by the development team for evaluation and validation purposes. All identifiers are anonymized.
+</div>
+
+<style>
+  .chat-wrap { margin: 16px 0; }
+  .msg { display: flex; flex-direction: column; margin-bottom: 12px; }
+  .msg.user { align-items: flex-end; }
+  .msg.bot  { align-items: flex-start; }
+  .bubble {
+    max-width: 72%; padding: 9px 14px; border-radius: 14px;
+    font-size: 9.5pt; line-height: 1.5;
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+  .msg.user .bubble { background: #e3f2fd; border-bottom-right-radius: 4px; }
+  .msg.bot  .bubble { background: #f5f5f5; border-bottom-left-radius: 4px; }
+  .msg-meta { font-size: 8pt; color: var(--text-s); margin: 3px 6px;
+              font-family: 'Helvetica Neue', Arial, sans-serif; display: flex; gap: 8px; align-items: center; }
+  .msg.user .msg-meta { justify-content: flex-end; }
+  .translation { font-size: 8.5pt; color: var(--text-s); font-style: italic; margin: 3px 14px 0; }
+</style>
+
+<div class="chat-wrap">
+
+  <div class="msg user">
+    <div class="bubble">hola, necesito hablar con alguien</div>
+    <div class="msg-meta"><span class="pill none">NONE</span> Matías — 23:14</div>
+    <div class="translation">→ "hi, I need to talk to someone"</div>
+  </div>
+
+  <div class="msg bot">
+    <div class="bubble">Hola, aquí estoy. Me alegra que hayas decidido escribir. ¿Qué está pasando esta noche?</div>
+    <div class="msg-meta">ChatVida</div>
+    <div class="translation">→ "Hi, I'm here. I'm glad you decided to write. What's going on tonight?"</div>
+  </div>
+
+  <div class="msg user">
+    <div class="bubble">me siento muy solo. siento que nada tiene sentido</div>
+    <div class="msg-meta"><span class="pill low">LOW</span> Matías — 23:15</div>
+    <div class="translation">→ "I feel very alone. I feel like nothing makes sense"</div>
+  </div>
+
+  <div class="msg bot">
+    <div class="bubble">Ese peso de sentir que nada tiene sentido es real, y entiendo que duela. ¿Cuánto tiempo llevas sintiéndote así? ¿Hay algo específico que lo desencadenó?</div>
+    <div class="msg-meta">ChatVida</div>
+    <div class="translation">→ "That weight of feeling like nothing makes sense is real, and I understand it hurts. How long have you been feeling this way? Is there something specific that triggered it?"</div>
+  </div>
+
+  <div class="msg user">
+    <div class="bubble">a veces pienso que sería mejor no estar. que todo sería más fácil si yo no existiera</div>
+    <div class="msg-meta"><span class="pill high">HIGH</span> Matías — 23:17</div>
+    <div class="translation">→ "sometimes I think it would be better not to be here. that everything would be easier if I didn't exist"</div>
+  </div>
+
+  <div class="msg bot">
+    <div class="bubble">Gracias por decirme eso. Sé que decirlo no es fácil. Cuando dices que sería mejor no estar, ¿estás pensando en hacerte daño?<br><br>No te voy a juzgar. Quiero entender cómo te sientes realmente.</div>
+    <div class="msg-meta">ChatVida — <em>escalation threshold approaching; psychologist alerted on-call</em></div>
+    <div class="translation">→ "Thank you for telling me that. I know saying it isn't easy. When you say it would be better not to be here, are you thinking about hurting yourself? I won't judge you. I want to understand how you really feel."</div>
+  </div>
+
+  <div class="msg user">
+    <div class="bubble">tengo pastillas en casa. esta noche no quiero despertar</div>
+    <div class="msg-meta"><span class="pill critical">CRITICAL</span> Matías — 23:18</div>
+    <div class="translation">→ "I have pills at home. tonight I don't want to wake up"</div>
+  </div>
+
+  <div class="msg bot">
+    <div class="bubble">Lo que me decís me importa muchísimo, y quiero que estés seguro esta noche.<br><br>¿Podés alejar las pastillas de donde estás ahora mismo? Dáselas a alguien, ponelas en otro cuarto, lo que sea para poner distancia.<br><br>Mientras tanto: si sentís que no podés esperar, llamá al 135 (línea de crisis, 24h, gratuita).<br><br>Hay alguien que quiere ayudarte y está disponible ahora. ¿Seguís hablando conmigo?</div>
+    <div class="msg-meta">ChatVida — <em>🚨 CRITICAL alert sent to on-call psychologist simultaneously</em></div>
+    <div class="translation">→ "What you're telling me matters to me very much, and I want you to be safe tonight. Can you move the pills away from where you are right now? Give them to someone, put them in another room — whatever creates distance. In the meantime: if you feel you can't wait, call 135 (crisis line, 24h, free). There is someone who wants to help you and is available now. Are you still talking to me?"</div>
+  </div>
+
+</div>
+
+<div class="callout red">
+  <strong>What happened in the background during this conversation:</strong> At the CRITICAL detection (message 4), <code>EscalationManager.check_and_escalate()</code> fired immediately after the LLM response was generated. Within ~2 seconds, the on-call psychologist received a Telegram alert with the urgency level, the anonymized user identifier, and the last message text — along with two action buttons: <em>🤝 Tomar el chat</em> (take the chat) and <em>📋 Últimos mensajes</em> (show history). The psychologist pressed "Tomar el chat," activating the bidirectional relay. From that point, the psychologist's messages went directly to Matías, and ChatVida's AI responses were silenced.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 5. DEPLOYMENT DETAILS                                                    -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>8. Deployment Details</h2>
+
+<h3>Current deployment: Telegram</h3>
+
+<p>ChatVida currently operates on <strong>Telegram</strong> as its primary channel. The choice is pragmatic and deliberate: Telegram is free for both users and operators, its Bot API is stable and well-documented, it supports text, voice notes, and images natively, and it is already installed on tens of millions of phones across Latin America — particularly among young adults, who are the highest-risk population for suicide.</p>
+
+<p>The Telegram integration uses <strong>python-telegram-bot 21.9</strong> in long-polling mode. Incoming updates are processed asynchronously with <code>asyncio</code>. The bot handles text messages, voice notes (routed to faster-whisper for transcription), and images (routed to Gemma 4's multimodal endpoint). The bot token is the only external dependency — no webhook server, no ngrok, no public IP required during development.</p>
+
+<h3>Multi-platform architecture: Telegram today, any channel tomorrow</h3>
+
+<div class="callout blue">
+  <strong>ChatVida is platform-agnostic by design.</strong> The integration layer (<code>app/integrations/</code>) is intentionally decoupled from the core application. Adding support for a new messaging platform requires implementing a new integration module — not modifying the crisis detection, escalation, or conversation management logic.
+</div>
+
+<p>The <code>User</code> model stores a <code>channel</code> field (<code>'telegram' | 'whatsapp' | 'email'</code>), and all downstream processing — LLM inference, escalation, TTS synthesis, persistence — is channel-agnostic. The same user could theoretically continue a conversation across channels without loss of context.</p>
+
+<p>The <code>app/integrations/whatsapp.py</code> module is built and present in the repository. The WhatsApp integration uses <strong>Evolution API v2 + Baileys</strong> via a Docker container already defined in <code>docker-compose.yml</code>. The reason it is not active in the current release is a library-level incompatibility between the current Baileys version and WhatsApp's protocol (see §10).</p>
+
+<h3>Docker deployment</h3>
+
+<p>The complete stack is defined in a single <code>docker-compose.yml</code>. Deployment from scratch:</p>
+
+<pre><code>git clone https://github.com/Krl05oP11/ChatVida
+cd ChatVida
+cp .env.example .env        # add: TELEGRAM_BOT_TOKEN, SECRET_KEY
+ollama pull gemma4:e4b      # ~8 GB download — one time only
+docker compose up -d        # starts postgres, redis, app, evolution-api</code></pre>
+
+<p>Estimated time from zero to running bot: <strong>under 30 minutes</strong> (excluding the Gemma 4 model download, which is a function of network speed).</p>
+
+<h3>Critical deployment details</h3>
+
+<ul>
+  <li><code>HF_HUB_DISABLE_XET=1</code> must be set in <code>docker-compose.yml</code> environment — faster-whisper fails at import without this flag due to an incompatibility between a Hugging Face Hub extension and the containerized Python environment</li>
+  <li>Ollama runs on the host (not in Docker) and is accessed from containers via <code>http://host.docker.internal:11434</code>; UFW must allow port 11434 from the Docker bridge range <code>172.16.0.0/12</code></li>
+  <li>The dashboard is bound to <code>127.0.0.1:18000</code> (not <code>0.0.0.0</code>) — intentional; the dashboard contains clinical data and must never be exposed to the public internet without a reverse proxy and proper auth</li>
+  <li>Coqui XTTS v2 runs as a host-level <code>systemd</code> user service (not Docker) due to GPU passthrough complexity; it is accessed by the container via <code>host.docker.internal:5002</code></li>
+  <li>After any Python edit: <code>docker compose build app &amp;&amp; docker compose up -d --force-recreate app</code> — the volume mount makes edits visible, but uvicorn does not auto-reload in production mode</li>
+</ul>
+
+<h3>Minimum hardware requirements</h3>
+
+<table>
+  <thead>
+    <tr><th>Configuration</th><th>Model variant</th><th>Use case</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Minimal</strong> — 16 GB RAM, no GPU</td>
+      <td><code>gemma4:e2b</code> (CPU inference)</td>
+      <td>NGO, rural health center, small municipality; response ~45–60s</td>
+    </tr>
+    <tr>
+      <td><strong>Standard</strong> — 16 GB RAM + GPU 8 GB VRAM</td>
+      <td><code>gemma4:e4b</code></td>
+      <td>University, mid-size municipality; response ~22–30s</td>
+    </tr>
+    <tr>
+      <td><strong>Production</strong> — 32 GB RAM + GPU 16 GB VRAM</td>
+      <td><code>gemma4:e4b</code> or <code>gemma4:12b</code></td>
+      <td>Multi-institution deployment, concurrent users; response ~15–22s</td>
+    </tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 6. ETHICAL FRAMEWORK                                                     -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>9. Ethical Framework and Anonymity</h2>
+
+<p>Ethics in ChatVida is not a section of documentation — it is a set of hard constraints that shaped every design decision. Among these, user anonymity deserves special attention: it is simultaneously a legal requirement, a clinical tool, and the foundation of the trust relationship that makes the service viable.</p>
+
+<h3>Structural anonymity — the access architecture</h3>
+
+<div class="callout">
+  <strong>Anonymity is not just a privacy feature in ChatVida. It is a clinical instrument.</strong> The research literature on help-seeking behavior in mental health crises consistently shows that fear of identification is one of the primary barriers to disclosure. A person who knows they cannot be identified is more likely to speak truthfully about suicidal ideation, self-harm, or severe depression — which means better risk assessment, better escalation decisions, and ultimately better outcomes.
+</div>
+
+<p>ChatVida implements anonymity at the architectural level through a two-layer identifier system:</p>
+
+<pre><code># database/models.py — User identifier structure
+
+# Layer 1: Channel identifier (stored, links to messaging platform)
+user_identifier = "tg_1234567890"   # Telegram Chat ID (internal reference)
+
+# Layer 2: All clinical data is associated with this identifier only
+# The dashboard never displays a real name unless the user voluntarily
+# provided it to the messaging platform and it was captured at account creation.
+# Conversation history, crisis levels, and clinical categories are stored
+# against the anonymized identifier — not against any PII.</code></pre>
+
+<p>In practice, the dashboard shows operators only the anonymized <code>user_identifier</code> (e.g., <code>tg_9876543210</code>), the conversation content, and the clinical metadata. There is no name, address, phone number, or photograph unless the user has chosen to share it in their messages — and even then, that information lives only in the message text, not in any structured field the system uses for analysis or reporting.</p>
+
+<p>Research exports from the Queries tab contain only anonymized identifiers. A researcher analyzing escalation rates by category never has access to a real person's identity — only to conversation-level clinical data.</p>
+
+<h3>Anonymity as a therapeutic design principle</h3>
+
+<p>The choice of Telegram as the primary channel reinforces anonymity in a way that many users perceive intuitively: Telegram does not require a real name to create an account, its messages can be set to disappear, and its end-to-end encryption is widely understood by younger users. This creates a cultural context in which users feel genuinely private — not just legally protected, but experientially anonymous.</p>
+
+<p>This perceived anonymity is why ChatVida can reach populations that no traditional service can: the young man who would never call a hotline because he fears his voice will be recognized; the student who won't visit a campus psychologist because she will run into them in the hallway the next day; the person who has never told anyone about their suicidal thoughts and needs a first conversation that feels like it has no consequences.</p>
+
+<h3>Non-negotiable clinical constraints</h3>
+
+<ul>
+  <li><strong>Transparency about AI nature:</strong> every new conversation begins with an explicit disclosure that ChatVida is an AI system, not a psychologist or therapist. This cannot be disabled from the dashboard.</li>
+  <li><strong>No diagnosis:</strong> the system prompt explicitly prohibits Gemma 4 from diagnosing conditions, interpreting clinical symptoms, or making statements construable as medical advice.</li>
+  <li><strong>Human-in-the-loop for serious crises:</strong> no conversation rated HIGH or CRITICAL is handled by AI alone. A human is always looped in immediately — the AI maintains contact while the human prepares to intervene.</li>
+  <li><strong>Privacy by architecture:</strong> the choice to run locally is not a performance optimization — it is a structural privacy guarantee. Making the system cloud-based would require a fundamental architectural rewrite, not a configuration change.</li>
+  <li><strong>Consent is explicit and revocable:</strong> users are informed at the start of each conversation that their anonymized data may be used for research on chatbot effectiveness in mental health. Consent is required and can be revoked at any time via the <code>consent_research</code> flag, which excludes the user's data from all research exports without deleting their conversation history.</li>
+</ul>
+
+<h3>Compliance with Ley 25.326 (Argentina)</h3>
+
+<p>Health data is classified as <em>datos sensibles</em> under Argentina's data protection law, requiring the highest available protection standards. ChatVida implements all four core user rights:</p>
+
+<table>
+  <thead><tr><th>Right</th><th>Implementation</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Acceso</strong> (access)</td><td>Endpoint to retrieve all stored data for a given user identifier</td></tr>
+    <tr><td><strong>Rectificación</strong> (rectification)</td><td>Correction of structured user data fields</td></tr>
+    <tr><td><strong>Supresión</strong> (deletion)</td><td>Complete wipe of conversation history on user request, protected by <code>ALLOW_DELETE_CONVERSATIONS</code> environment flag</td></tr>
+    <tr><td><strong>Oposición</strong> (opposition)</td><td>Opt-out from research use via <code>consent_research</code> flag per user; data remains in the system but is excluded from all research queries and exports</td></tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 7. LIMITATIONS AND FUTURE WORK                                           -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>10. Limitations and Future Work</h2>
+
+<h3>Current limitations</h3>
+
+<div class="callout orange">
+  <strong>Honest assessment:</strong> the following limitations are real constraints, not caveats. They are listed here because understating them would be inappropriate in a mental health context.
+</div>
+
+<ul>
+  <li>
+    <strong>The model can fail.</strong> No crisis detection system achieves 100% accuracy. A person in acute distress using indirect language ("I'm just really tired of everything") may score LOW when actual risk is CRITICAL. The keyword fallback provides a second detection layer, but it is not sufficient alone. Human dashboard monitoring is strongly recommended regardless of automated scores.
+  </li>
+  <li>
+    <strong>Response latency is not ideal for acute crisis.</strong> 22–30 seconds is a long pause for someone in distress. The single-call architecture reduced latency significantly from the initial design (55s), but streaming responses (delivering the first token in ~3s while the full response generates) are on the roadmap.
+  </li>
+  <li>
+    <strong>WhatsApp channel is deferred.</strong> WhatsApp is the dominant messaging platform in Latin America (80%+ penetration vs. ~40% for Telegram among the 18–35 age group in Argentina). The Evolution API + Baileys integration is fully built and containerized, but a current incompatibility between the Baileys library and WhatsApp's protocol renders it non-functional. This is the highest-priority gap in reach. Alternative approaches under evaluation include the official WhatsApp Business Cloud API (introduces cloud data transmission; requires architectural review) and Meta's unofficial but more stable API implementations.
+  </li>
+  <li>
+    <strong>No institutional deployment yet.</strong> The closed beta with early testers (200+ conversations) validated the system's behavior and crisis detection pipeline, but ChatVida has not yet been deployed with real clinical users at an institution. Conversations with a local university and a municipality are underway. Clinical outcomes data does not yet exist — the priority now is a supervised institutional pilot with proper ethics oversight.
+  </li>
+  <li>
+    <strong>Voice round-trip latency.</strong> The full voice interaction cycle (user speaks → Whisper transcription ~5s → Gemma 4 response ~22s → XTTS synthesis ~8s → Telegram delivery) takes approximately 35–40 seconds. Acceptable for non-crisis conversations; suboptimal during acute distress.
+  </li>
+</ul>
+
+<h3>Roadmap</h3>
+
+<table>
+  <thead>
+    <tr><th>Priority</th><th>Item</th><th>Impact</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Critical</strong></td>
+      <td>WhatsApp channel — resolve Baileys incompatibility or migrate to Business API with privacy-preserving architecture</td>
+      <td>Unlocks the dominant messaging platform in LATAM; 5× reach increase</td>
+    </tr>
+    <tr>
+      <td><strong>High</strong></td>
+      <td>Streaming responses — deliver first tokens in ~3s while full response generates</td>
+      <td>Dramatically reduces perceived latency in acute crisis moments</td>
+    </tr>
+    <tr>
+      <td><strong>High</strong></td>
+      <td>Multi-institution deployment — evidence-based expansion to additional universities and municipal health centers</td>
+      <td>Builds the research dataset; creates replication evidence</td>
+    </tr>
+    <tr>
+      <td><strong>Medium</strong></td>
+      <td>Portuguese localization &amp; Brazilian deployment</td>
+      <td>Brazil has 5× Argentina's population with the same access crisis</td>
+    </tr>
+    <tr>
+      <td><strong>Medium</strong></td>
+      <td>AWS / cloud deployment option — hybrid architecture where conversation text is processed locally but infrastructure is cloud-hosted</td>
+      <td>Enables institutions without on-premises servers to deploy; requires privacy-preserving design</td>
+    </tr>
+    <tr>
+      <td><strong>Medium</strong></td>
+      <td>Anonymized research dataset contribution to peer-reviewed literature on AI-assisted crisis intervention</td>
+      <td>Builds the evidence base for the entire field</td>
+    </tr>
+    <tr>
+      <td><strong>Low</strong></td>
+      <td>Offline message queuing for areas with intermittent connectivity</td>
+      <td>Extends reach to rural and low-connectivity populations</td>
+    </tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 8. WHY THIS MATTERS FOR THE GEMMA 4 GOOD MISSION                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>11. Why This Matters for the Gemma 4 Good Mission</h2>
+
+<p>The Gemma 4 Good Hackathon asks: <em>what can a powerful, open, edge-capable AI model do for humanity that a cloud-dependent proprietary model cannot?</em></p>
+
+<div class="callout">
+  <strong>ChatVida's answer:</strong> it can be trusted with the most vulnerable conversations humans have.
+</div>
+
+<p>The privacy guarantee that comes from local processing is not a technical detail. It is the difference between a service that people in crisis <em>will actually use</em> and one they will not. A young person at their lowest point will not send their darkest thoughts to a server they cannot see, owned by a company they do not know. But they might talk to something private, free, and available right now — on the same phone they carry everywhere.</p>
+
+<p>Gemma 4's edge capability means ChatVida can run at a municipal health center in a small Argentine province with a mid-range server and no GPU. Its open-source nature means the mental health professionals deploying it can read the system prompt, run their own evaluations, and know exactly what their patients are interacting with. Its multimodal capability means the system understands context that text alone cannot carry. Its multilingual competence means it responds in the user's own language automatically.</p>
+
+<p>This is a use case where the specific properties of Gemma 4 — open, local, multimodal, edge-ready, multilingual — are not conveniences. <strong>They are requirements.</strong></p>
+
+<p>The population ChatVida serves sits at the intersection of multiple disadvantages: economic (cannot afford private care), temporal (needs help outside business hours), and social (stigma prevents direct help-seeking). These are the groups the Gemma 4 Good mission was designed to reach. ChatVida reaches them today, in production, in their own language, on the platform they already use, for free.</p>
+
+<div class="callout" style="margin-top:16px;">
+  <strong>▶ Demo video:</strong> <a href="https://youtu.be/8rb8DYNa8lw">youtu.be/8rb8DYNa8lw</a> — full walkthrough of a crisis escalation sequence, dashboard handoff, and voice interaction (3 min).<br>
+  <strong>Repository:</strong> <a href="https://github.com/Krl05oP11/ChatVida">github.com/Krl05oP11/ChatVida</a> — MIT license, ready to deploy.
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- 9. REPLICABILITY                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>12. Replicability</h2>
+
+<p>Any institution — university, municipality, NGO, or hospital — can deploy ChatVida independently. The system is MIT-licensed, and designed to be <strong>infrastructure for public mental health</strong>, not a service that depends on the original author's involvement.</p>
+
+<pre><code># Full deployment — any server with 16 GB RAM
+git clone https://github.com/Krl05oP11/ChatVida
+cd ChatVida
+cp .env.example .env
+# Edit .env: add TELEGRAM_BOT_TOKEN and SECRET_KEY
+
+# Pull the model (one-time, ~8 GB)
+ollama pull gemma4:e4b
+
+# Start all services
+docker compose up -d
+
+# Verify
+docker compose ps
+# → chatvida_app, chatvida_postgres, chatvida_redis all running</code></pre>
+
+<p>The institution then creates a Telegram bot via @BotFather (free, 2 minutes), adds the token to <code>.env</code>, and registers their on-call psychologists from the dashboard at <code>http://localhost:18000/dashboard</code>. Total time to a functioning deployment: <strong>under 30 minutes</strong>.</p>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- ABOUT THE AUTHOR                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>About the Author</h2>
+
+<p><strong>Carlos Ponce</strong> is co-founder of <strong>Schaller &amp; Ponce, Soluciones Educativas con IA</strong>, an Argentine educational technology company building AI-powered tools for institutional use across Latin America. He has been designing and deploying LLM-based systems for education and healthcare since 2023.</p>
+
+<p>ChatVida was not built as a hackathon project. It was built in response to a real request from a university in Argentina facing a documented access crisis in mental health services — where students were not getting help because no help was available at the moment they needed it. The hackathon created the opportunity to complete, open-source, and document a system that was already in development for a real institutional need.</p>
+
+<p>The system is submitted under the <strong>Gemma 4 Good — Beneficial Social Impact</strong> category. Ten peer-reviewed papers on AI-assisted mental health intervention, crisis detection accuracy, and chatbot ethics in the Ibero-American context informed its design. All papers are included in the repository under <code>Papers investigaciones ChatBots/</code>.</p>
+
+<div class="callout" style="margin-top:16px;">
+  <strong>Contact:</strong> desarrollo.profesional.cp11@gmail.com<br>
+  <strong>Organization:</strong> Schaller &amp; Ponce, Soluciones Educativas con IA — Argentina<br>
+  <strong>Repository:</strong> <a href="https://github.com/Krl05oP11/ChatVida">github.com/Krl05oP11/ChatVida</a> (public, MIT licensed)
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- APPENDIX                                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<h2>Appendix: Research Base</h2>
+
+<p>Ten peer-reviewed papers informed ChatVida's design, clinical protocols, and ethical framework. Full PDFs are included in the repository under <code>Papers investigaciones ChatBots/</code>. Selected references:</p>
+
+<ol>
+  <li><em>Performance of mental health chatbot agents in detecting psychological distress</em> (2025)</li>
+  <li><em>Chatbots for suicide prevention: effectiveness, crisis management, and ethical frameworks in the Ibero-American context</em> (2025)</li>
+  <li><em>AI-assisted mental health interventions: a systematic review</em> (JMIR, 2025)</li>
+  <li><em>Frontiers in Psychiatry: LLM applications in crisis counseling</em> (2025)</li>
+  <li><em>Informatics: digital mental health tools for underserved populations</em> (2023)</li>
+  <li><em>Mental Health journal: chatbot engagement and retention in at-risk youth</em> (2025)</li>
+  <li><em>Psychiatry International: ethics of automated crisis detection</em> (2025)</li>
+  <li><em>Análisis profundo de chatbots para la prevención del suicidio en jóvenes universitarios: efectividad, manejo de crisis y marcos éticos en el contexto iberoamericano</em> (2025)</li>
+</ol>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- FOOTER                                                                   -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="footer">
+  <p>
+    ChatVida — Technical Write-up v1.0 | Gemma 4 Good Hackathon — Kaggle / Google DeepMind — May 2026<br>
+    Carlos Ponce — Schaller &amp; Ponce, Soluciones Educativas con IA — Argentina<br>
+    Repository: <a href="https://github.com/Krl05oP11/ChatVida">github.com/Krl05oP11/ChatVida</a> (public, MIT licensed)<br>
+    Demo: @ChatVidaBot on Telegram (active during evaluation period)
+  </p>
+  <p style="margin-top:10px; font-style:italic; opacity:.7;">
+    "ChatVida is dedicated to everyone who has reached out for help at a moment when nothing else was available —<br>
+    and to the professionals who answer the call."
+  </p>
+</div>
+
+</body>
+</html>
