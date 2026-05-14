@@ -62,10 +62,23 @@ user_data_export/
 # Archivos internos — no para el repo público
 "Para entrar al dashboard ChatVida.txt"
 Para entrar al dashboard ChatVida.txt
+Credenciales de entrada a localhost.txt
+Comando que funcionó OBS.txt
 RESUMEN_SESION_1.md
 COMANDOS_UTILES.md
 NEXT_STEPS.md
+tasks/
 docs/session_logs/
+docs/folleto-chatvida.html
+docs/presentacion-chatvida.html
+docs/presentacion-chatvida-enviar.html
+docs/ChatVida\ —\ Folleto\ Informativo\ para\ Profesionales.pdf
+Gemma-Kaggle/GUIA_OBS.md
+Gemma-Kaggle/VOICEOVER_SCRIPT.md
+Gemma-Kaggle/ChatVida_Firefly_Prompts.docx
+Gemma-Kaggle/ChatVida_Storyboard.docx
+Gemma-Kaggle/voz_off_ChatVida_Final.mp3
+Gemma-Kaggle/ChatVida_Video/
 
 # Temporal
 temp/

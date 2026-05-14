@@ -102,6 +102,16 @@ PostgreSQL 16     Redis 7
 
 ---
 
+## Screenshots
+
+**Clinical dashboard — conversation detail with active escalation**
+
+![ChatVida dashboard — escalated conversation detail](docs/ChatVida01.png)
+
+*Crisis inbox sorted by severity · real-time SSE feed · psychologist handoff controls · clinical classification panel*
+
+---
+
 ## Quick Start
 
 ### Prerequisites
@@ -152,6 +162,7 @@ The bot is live. Send `/start` to your Telegram bot.
 | Redis 7 | `16379` | Context cache |
 | Ollama | `11434` (host) | Gemma 4 inference |
 | Coqui TTS *(optional)* | `5002` (host) | Voice cloning with XTTS v2 |
+| Evolution API *(deferred)* | `18080` | WhatsApp — container runs but reports unhealthy; WhatsApp channel is deferred pending Baileys compatibility fix (see Roadmap). Does not affect bot functionality. |
 
 ---
 
@@ -217,7 +228,7 @@ ChatVida is grounded in peer-reviewed research on AI-assisted mental health supp
 - The "low barrier to entry" effect: users disclose more to a perceived AI than to humans due to reduced fear of judgment
 - Evidence supports chatbots as **first contact** tools that increase engagement with professional services, not as replacements
 
-Seven peer-reviewed papers reviewed during development are included in the repository root.
+Ten peer-reviewed papers reviewed during development are included in the repository root under `Papers investigaciones ChatBots/`.
 
 ---
 
