@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     APP_DESCRIPTION: str = "Sistema de asistencia para prevención de crisis"
     ENVIRONMENT: str = Field(default="development", env="ENVIRONMENT")
     DEBUG: bool = Field(default=True, env="DEBUG")
+    # Habilita borrado de conversaciones — solo para pruebas. NUNCA activar en producción.
+    ALLOW_DELETE_CONVERSATIONS: bool = Field(default=False, env="ALLOW_DELETE_CONVERSATIONS")
 
     # PostgreSQL Configuration
     POSTGRES_HOST: str = Field(default="postgres", env="POSTGRES_HOST")

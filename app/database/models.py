@@ -86,6 +86,12 @@ class Conversation(Base):
     sentiment_analysis = Column(JSONB, default={})
     escalated_to_human = Column(Boolean, default=False, index=True)
     escalation_timestamp = Column(DateTime(timezone=True), nullable=True)
+    human_handoff_chat_id = Column(BigInteger, nullable=True)
+    handoff_psychologist_name = Column(String(255), nullable=True)
+    crisis_category_auto = Column(String(100), nullable=True)
+    crisis_category = Column(String(100), nullable=True)
+    resolution_type = Column(String(100), nullable=True)
+    resolution_notes = Column(Text, nullable=True)
     extra_metadata = Column(JSONB, default={})
 
     # Relationships

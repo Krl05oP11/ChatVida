@@ -37,6 +37,7 @@ class EscalationManager:
         user_identifier: str,
         crisis_level: str,
         last_user_message: str,
+        conv_id: str = "",
     ) -> bool:
         """
         Evalúa si corresponde escalar y, de ser así, notifica y registra.
@@ -63,6 +64,8 @@ class EscalationManager:
             # Marcar como escalada en BD
             if conversation:
                 await self._mark_escalated(db, conversation)
+                if not conv_id:
+                    conv_id = str(conversation.id)
 
             # Obtener psicólogos activos
             psychologists = await self._get_active_psychologists(db)
@@ -73,6 +76,7 @@ class EscalationManager:
                     "escalado registrado en BD pero sin notificación. "
                     "Agregá profesionales desde el dashboard: http://localhost:18000/dashboard"
                 )
+                await self._notify_user_no_professional(db, user_identifier, user.channel)
             else:
                 # Notificar a todos los profesionales activos en paralelo
                 await asyncio.gather(
@@ -83,6 +87,7 @@ class EscalationManager:
                             crisis_level=crisis_level,
                             last_message=last_user_message,
                             channel=user.channel or "unknown",
+                            conv_id=conv_id,
                         )
                         for p in psychologists
                     ],
@@ -133,7 +138,10 @@ class EscalationManager:
         crisis_level: str,
         last_message: str,
         channel: str,
+        conv_id: str = "",
     ):
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
         urgency = "🚨 URGENTE" if crisis_level == "critical" else "⚠️ ATENCIÓN"
         level_label = "CRISIS CRÍTICA" if crisis_level == "critical" else "CRISIS ALTA"
 
@@ -142,10 +150,17 @@ class EscalationManager:
             f"📱 Canal: {channel.upper()}\n"
             f"👤 Usuario: {user_identifier}\n"
             f"🕐 Hora: {datetime.now().strftime('%H:%M del %d/%m/%Y')}\n\n"
-            f"Último mensaje:\n«{last_message[:300]}»\n\n"
-            f"Ver historial completo:\n"
-            f"http://localhost:18000/dashboard"
+            f"Último mensaje:\n«{last_message[:300]}»"
         )
+
+        keyboard = None
+        if conv_id:
+            keyboard = InlineKeyboardMarkup([
+                [
+                    InlineKeyboardButton("🤝 Tomar el chat", callback_data=f"takechat:{conv_id}"),
+                    InlineKeyboardButton("📋 Últimos mensajes", callback_data=f"history:{conv_id}"),
+                ]
+            ])
 
         try:
             from integrations.telegram import get_telegram_bot
@@ -154,6 +169,7 @@ class EscalationManager:
                 await bot.application.bot.send_message(
                     chat_id=psychologist.telegram_chat_id,
                     text=text,
+                    reply_markup=keyboard,
                 )
                 logger.info(
                     f"✅ Alerta enviada a {psychologist.name} "
@@ -164,6 +180,28 @@ class EscalationManager:
                 f"Error notificando a {psychologist.name} "
                 f"(chat_id={psychologist.telegram_chat_id}): {e}"
             )
+
+
+    async def _notify_user_no_professional(self, db: AsyncSession, user_identifier: str, channel: str):
+        """Cuando no hay psicólogos disponibles, avisa al usuario y le da los números de emergencia."""
+        text = (
+            "En este momento no tengo a ningún profesional disponible para acompañarte.\n\n"
+            "Por favor, comunicate ahora con:\n"
+            "📞 135 — Centro de Asistencia al Suicida (gratuito, 24hs)\n"
+            "📞 107 — Emergencias médicas\n"
+            "📞 911 — Emergencias\n\n"
+            "No estás solo/a. Llamar lleva solo un minuto y hay alguien esperando."
+        )
+        try:
+            if channel == "telegram":
+                user_id_int = int(user_identifier.replace("tg_", ""))
+                from integrations.telegram import get_telegram_bot
+                bot = await get_telegram_bot()
+                if bot.application:
+                    await bot.application.bot.send_message(chat_id=user_id_int, text=text)
+                    logger.info(f"Fallback de emergencia enviado a {user_identifier}")
+        except Exception as e:
+            logger.error(f"Error enviando fallback de emergencia a {user_identifier}: {e}")
 
 
 # Instancia global

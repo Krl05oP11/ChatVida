@@ -13,7 +13,7 @@ services:
       - ./data/postgres:/var/lib/postgresql/data
       - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
     ports:
-      - "15432:5432"  # Puerto 15432 en host, 5432 en container
+      - "127.0.0.1:15432:5432"  # Solo localhost — datos clínicos no expuestos a la red
     networks:
       - chatvida_network
     restart: unless-stopped
@@ -31,7 +31,7 @@ services:
     volumes:
       - ./data/redis:/data
     ports:
-      - "16379:6379"  # Puerto 16379 en host, 6379 en container
+      - "127.0.0.1:16379:6379"  # Solo localhost — caché de conversaciones no expuesto a la red
     networks:
       - chatvida_network
     restart: unless-stopped
@@ -69,6 +69,7 @@ services:
       - HF_HUB_DISABLE_XET=1
       - WHISPER_MODEL_SIZE=base
       - COQUI_TTS_URL=http://host.docker.internal:5002
+      - ALLOW_DELETE_CONVERSATIONS=${ALLOW_DELETE_CONVERSATIONS:-false}
     volumes:
       - ./app:/app
       - ./data/logs:/app/logs
@@ -131,7 +132,7 @@ services:
       - ./data/evolution:/evolution/instances
       - ./data/evolution/store:/evolution/store
     ports:
-      - "18080:8080"  # Puerto 18080 en host, 8080 en container
+      - "127.0.0.1:18080:8080"  # Solo localhost
     networks:
       - chatvida_network
     depends_on:

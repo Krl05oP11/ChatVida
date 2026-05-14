@@ -156,8 +156,10 @@ CÓMO RESPONDER:
 - Nunca des diagnósticos ni nombres de medicamentos.
 
 ANTE CRISIS ALTA O CRÍTICA (ideación suicida, desesperanza extrema):
-- Reconocé el dolor con calma. Derivá al equipo profesional disponible.
-- Mencioná siempre: CAS 135 (gratuito 24hs) | SAME 107 | Emergencias 911
+- Reconocé el dolor con calma y en pocas palabras.
+- Informá que estás convocando a un profesional que tomará la conversación: "Estoy llamando a alguien del equipo para que te acompañe ahora."
+- NO menciones números de teléfono ni líneas de ayuda en este momento — el equipo se encarga de la derivación si fuera necesario.
+- Si el sistema ya indicó que no hay profesionales disponibles, entonces sí podés decir: "Si necesitás hablar con alguien ahora mismo, podés llamar al 135 (gratuito, las 24hs) o al 911."
 
 FORMATO OBLIGATORIO — Al final de cada respuesta agregá exactamente esta línea:
 CRISIS_LEVEL: <nivel>
@@ -436,6 +438,147 @@ Criterios: critical=ideación suicida activa, high=desesperanza severa/no querer
             if any(kw in message_lower for kw in self._CRISIS_KEYWORDS[level]):
                 return level
         return "none"
+
+    def extract_crisis_keywords(self, text: str) -> list[str]:
+        """Extrae las keywords de crisis presentes en el texto."""
+        text_lower = text.lower()
+        found = []
+        for level in ["critical", "high", "medium", "low"]:
+            for kw in self._CRISIS_KEYWORDS[level]:
+                if kw in text_lower:
+                    found.append(kw)
+        return found
+
+    CRISIS_CATEGORIES = [
+        "ideación suicida",
+        "intento de suicidio",
+        "ansiedad / pánico",
+        "depresión",
+        "violencia doméstica",
+        "duelo",
+        "abuso de sustancias",
+        "crisis de identidad",
+        "psicosis",
+        "otro",
+    ]
+
+    async def categorize_conversation(self, messages: list[dict]) -> str:
+        """
+        Usa el LLM para categorizar el tipo de crisis en una conversación.
+        Recibe los últimos mensajes del usuario y retorna una de las categorías predefinidas.
+        """
+        if not self._client:
+            return "otro"
+
+        user_texts = [m["content"] for m in messages if m.get("role") == "user"]
+        if not user_texts:
+            return "otro"
+
+        sample = "\n".join(user_texts[-8:])
+        categories_str = " | ".join(self.CRISIS_CATEGORIES)
+
+        prompt = (
+            f"Analizá la siguiente conversación de salud mental y clasificá el tipo de crisis principal.\n"
+            f"Respondé ÚNICAMENTE con una de estas categorías (copiá exactamente como está escrita):\n"
+            f"{categories_str}\n\n"
+            f"Mensajes del usuario:\n{sample}\n\n"
+            f"Categoría:"
+        )
+
+        try:
+            response = await self._client.post(
+                f"{self.ollama_url}/api/chat",
+                json={
+                    "model": self.model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "stream": False,
+                    "options": {"temperature": 0.1, "num_predict": 20},
+                },
+                timeout=30,
+            )
+            if response.status_code == 200:
+                raw = response.json().get("message", {}).get("content", "").strip().lower()
+                for cat in self.CRISIS_CATEGORIES:
+                    if cat in raw:
+                        logger.info(f"Categoría LLM detectada: {cat}")
+                        return cat
+        except Exception as e:
+            logger.warning(f"Error categorizando conversación: {e}")
+
+        return "otro"
+
+    # ── Esquema DB para NL→SQL ────────────────────────────────────────────────
+    _DB_SCHEMA = """Base de datos PostgreSQL de ChatVida (sistema de prevención de crisis en salud mental).
+
+TABLAS:
+
+users
+  id UUID, user_identifier TEXT (ej: "tg_123456"), channel TEXT ('telegram'|'whatsapp'|'email'),
+  phone_number TEXT, telegram_username TEXT, first_name TEXT, last_name TEXT,
+  created_at TIMESTAMPTZ, last_interaction TIMESTAMPTZ, total_messages INT, is_active BOOL
+
+conversations
+  id UUID, user_id UUID → users.id,
+  started_at TIMESTAMPTZ, ended_at TIMESTAMPTZ, message_count INT,
+  is_active BOOL, crisis_level TEXT ('none'|'low'|'medium'|'high'|'critical'),
+  escalated_to_human BOOL, escalation_timestamp TIMESTAMPTZ,
+  crisis_category_auto TEXT (ej: 'ideación suicida', 'depresión', 'ansiedad / pánico'),
+  crisis_category TEXT (confirmada por psicólogo),
+  resolution_type TEXT ('crisis contenida'|'derivación profesional'|'acompañamiento continuo'|
+    'pérdida de contacto'|'intervención de emergencia'|'gestión irresoluta'|'otro'),
+  resolution_notes TEXT
+
+messages
+  id UUID, conversation_id UUID → conversations.id, user_id UUID → users.id,
+  role TEXT ('user'|'assistant'|'system'), content TEXT,
+  timestamp TIMESTAMPTZ, channel TEXT, sentiment_score FLOAT,
+  crisis_keywords JSONB (array de strings)
+
+psychologists
+  id UUID, name TEXT, telegram_chat_id TEXT, role TEXT, is_active BOOL, created_at TIMESTAMPTZ
+
+NOTAS:
+- Fechas en UTC. Argentina: AT TIME ZONE 'America/Argentina/Buenos_Aires'
+- Buscar en JSONB array: crisis_keywords @> '["palabra"]'::jsonb
+- Mensajes del usuario: WHERE role = 'user'
+- Conversaciones activas: WHERE is_active = true"""
+
+    async def nl_to_sql(self, question: str) -> str:
+        """Traduce una pregunta en lenguaje natural a SQL usando el LLM."""
+        if not self._client:
+            return "-- Error: LLM no disponible"
+
+        prompt = (
+            f"Sos un experto en SQL y PostgreSQL. Traducí la siguiente pregunta al SQL correspondiente.\n\n"
+            f"ESQUEMA:\n{self._DB_SCHEMA}\n\n"
+            f"REGLAS:\n"
+            f"- Generá ÚNICAMENTE la consulta SQL, sin explicaciones, sin markdown, sin bloques de código.\n"
+            f"- Solo consultas SELECT (o WITH...SELECT). Nunca INSERT, UPDATE, DELETE, DROP.\n"
+            f"- Usá aliases claros en español para las columnas del resultado.\n"
+            f"- Agregá LIMIT 500 si la pregunta no especifica límite.\n\n"
+            f"PREGUNTA: {question}\n\nSQL:"
+        )
+
+        try:
+            response = await self._client.post(
+                f"{self.ollama_url}/api/chat",
+                json={
+                    "model": self.model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "stream": False,
+                    "options": {"temperature": 0.05, "num_predict": 512},
+                },
+                timeout=60,
+            )
+            if response.status_code == 200:
+                raw = response.json().get("message", {}).get("content", "").strip()
+                raw = raw.removeprefix("```sql").removeprefix("```").removesuffix("```").strip()
+                logger.info(f"SQL generado ({len(raw)} chars)")
+                return raw
+        except Exception as e:
+            logger.warning(f"Error en nl_to_sql: {e}")
+
+        return "-- Error generando SQL. Intentá de nuevo."
 
     async def detect_crisis_level(self, message: str) -> str:
         """

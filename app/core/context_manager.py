@@ -130,7 +130,25 @@ class ContextManager:
             Conversación (activa o nueva)
         """
         if not force_new:
-            # Buscar conversación activa reciente
+            # Prioridad 1: conversación con handoff activo (nunca expira por timeout)
+            handoff_result = await db.execute(
+                select(Conversation)
+                .where(
+                    and_(
+                        Conversation.user_id == user.id,
+                        Conversation.is_active == True,
+                        Conversation.human_handoff_chat_id.isnot(None),
+                    )
+                )
+                .order_by(desc(Conversation.started_at))
+                .limit(1)
+            )
+            conversation = handoff_result.scalar_one_or_none()
+            if conversation:
+                logger.debug(f"Conversación con handoff activo reutilizada: {conversation.id}")
+                return conversation
+
+            # Prioridad 2: conversación activa dentro del timeout normal
             timeout = datetime.utcnow() - timedelta(minutes=settings.SESSION_TIMEOUT_MINUTES)
             result = await db.execute(
                 select(Conversation)
